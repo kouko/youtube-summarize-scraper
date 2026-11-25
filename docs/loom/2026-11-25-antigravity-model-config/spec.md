@@ -1,6 +1,6 @@
 # Pin the model used by the antigravity-cli provider — spec
 intent: 2026-11-25-antigravity-model-config@37652e2
-confirmed-behavior: 2026-11-26 @7be1429
+confirmed-behavior: 2026-11-26 @0018fdb
 pre-build-review: not-required — 純加法設定參數，不影響安全、隱私、不可逆資料、公開契約或跨系統架構；現有 fallback 流程吸收錯誤
 
 ## Requirements
