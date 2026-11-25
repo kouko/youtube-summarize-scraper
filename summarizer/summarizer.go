@@ -178,6 +178,7 @@ func newSingleProvider(name string, cfg config.LLMConfig) (Summarizer, error) {
 		return &AntigravityCLISummarizer{
 			binaryPath: cfg.Antigravity.Path,
 			timeout:    antigravityTimeout,
+			model:      cfg.Antigravity.Model,
 		}, nil
 	case "qwen-code":
 		qwenTimeout := time.Duration(cfg.QwenCode.Timeout) * time.Second

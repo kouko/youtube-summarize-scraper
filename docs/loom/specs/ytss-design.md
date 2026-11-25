@@ -108,6 +108,12 @@ llm:
     model: "coder-model"             # "coder-model" (free tier, server-routed) or "qwen3-coder-plus" / "qwen3.5-plus" (paid)
     path: ""                         # Path to qwen binary (default: search in PATH)
     timeout: 900                     # Seconds per LLM request (default: 900 = 15min)
+  antigravity-cli:                     # Google Antigravity CLI (`agy`), Gemini CLI's successor
+    path: ""                           # Path to agy binary (default: search in PATH)
+    timeout: 900                       # Seconds per LLM request (default: 900 = 15 min)
+    model: ""                          # Optional model name (e.g. "gemini-4-hydrogen-low");
+                                       # when set, passed as --model to agy on every call.
+                                       # When unset, agy uses its persistent interactive-session model.
   openai-compat:                     # Any OpenAI-compatible server (oMLX, LM Studio, vLLM, etc.)
     endpoint: "http://localhost:8000/v1"
     model: "mlx-community/Qwen3-32B-4bit"
