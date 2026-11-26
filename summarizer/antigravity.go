@@ -76,5 +76,6 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	return SummarizeResult{
 		Text:     StripThinkingTags(strings.TrimSpace(stdout.String())),
 		Provider: "antigravity-cli",
+		Model:    model,
 	}, nil
 }

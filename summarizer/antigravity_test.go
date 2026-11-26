@@ -86,11 +86,15 @@ func TestAntigravityCLISummarize_ArgsModelFlag(t *testing.T) {
 		}
 	}
 
-	// When model IS set on the summarizer struct, --model <value> must be sent.
+	// When model IS set on the summarizer struct, --model <value> must be sent
+	// and echoed back in the result (SummaryResult.Model feeds the pipeline log).
 	s = &AntigravityCLISummarizer{binaryPath: fake, timeout: time.Minute, model: "gemini-4-hydrogen-low"}
 	res, err = s.Summarize("x", SummarizeOptions{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.Model != "gemini-4-hydrogen-low" {
+		t.Errorf("result.Model = %q, want gemini-4-hydrogen-low (feeds pipeline log)", res.Model)
 	}
 	hasModelFlag := false
 	args := strings.Fields(res.Text)
