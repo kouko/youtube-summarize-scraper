@@ -124,7 +124,16 @@ llm:
     box2: { endpoint: "http://192.168.1.11:1234/v1", model: "qwen2.5-7b-instruct" }
 ```
 
-Antigravity-cli model configuration:
+Naming rules:
+
+- Instance names are user-defined and unlimited; reference them as `openai-compat:<name>`.
+- `default` is reserved — bare `openai-compat` resolves to it (omit it if you never use the bare form).
+- Names must not contain a colon `:` (the prefix/instance separator).
+
+> **Breaking change:** `openai-compat` is now a map. A pre-existing single-server
+> config (`openai-compat: { endpoint: ... }`) must be nested under a `default:` key.
+
+#### Antigravity-cli (agy)
 
 When the optional `model` key is set under `llm.antigravity-cli` in the config
 (e.g. `model: "gemini-4-hydrogen-low"`), it is passed as `--model <value>` to
@@ -138,17 +147,9 @@ Example (under `llm`):
 ```yaml
 antigravity-cli:
   path: ""                # Path to agy binary (default: search in PATH)
-  timeout: 300            # Seconds per LLM request (default: 300 = 5 min)
+  timeout: 900            # Seconds per LLM request (default: 900 = 15 min)
   model: "gemini-4-hydrogen-low"  # Optional; model name encodes effort
 ```
-Naming rules:
-
-- Instance names are user-defined and unlimited; reference them as `openai-compat:<name>`.
-- `default` is reserved — bare `openai-compat` resolves to it (omit it if you never use the bare form).
-- Names must not contain a colon `:` (the prefix/instance separator).
-
-> **Breaking change:** `openai-compat` is now a map. A pre-existing single-server
-> config (`openai-compat: { endpoint: ... }`) must be nested under a `default:` key.
 
 ### Commands
 
