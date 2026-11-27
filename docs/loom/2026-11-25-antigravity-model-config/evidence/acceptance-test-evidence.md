@@ -159,3 +159,53 @@ Environment: agy 1.5.18 authenticated (`agy models` lists
   empty on origin/main...HEAD.
 - Note on the "go test ./..." row: this file records what I ran; the
   package-test command's own gate run is performed before acceptance.
+
+## Re-run on 2026-11-27, at aa43159 (full sha aa431594e8062981f86549474540cc078a506239)
+
+The only gap in the cb131a3 run was Acceptance line 4's README surface; the
+fix commit aa43159 ("docs: document antigravity-cli model key in README")
+adds that documentation and touches nothing else
+(`git show aa43159 --name-only` → only README.md). Re-verified in a fresh
+`git worktree` at aa43159.
+
+- 1: carried over — the fix diff changes only README.md; the summarizer
+  args, factory wiring, parse probe and live-agy probes are byte-identical
+  to the cb131a3 run (no code change between cb131a3 and aa43159), so the
+  earlier probe evidence stands.
+- 2: carried over — same reason: no code or config change in the fix.
+- 3: carried over — same reason.
+- 4: re-tested — README surface, in full, on the clean worktree:
+  - README.md now contains "Antigravity-cli model configuration:" (line
+    127) documenting the optional `model` key under `llm.antigravity-cli`,
+    the example `model: "gemini-4-hydrogen-low"`, and the unset behaviour
+    verbatim: "When unset, agy uses its persistent interactive-session
+    model selection (no `--model` flag sent)".
+  - The example yaml block (README.md:138-143) extracts and parses as
+    valid YAML (`{'antigravity-cli': {'path': '', 'timeout': 300,
+    'model': 'gemini-4-hydrogen-low'}}`); README.md fence count is 22 =
+    even, so no fence is left open.
+  - Defect found during re-test: the example line
+    `timeout: 300  # Seconds per LLM request (default: 300 = 5 min)`
+    (README.md:141) contradicts the actual default — 900 seconds
+    (`config/config.go:372-374` `DefaultConfig` → `Antigravity.Timeout:
+    900`, and config.example.yaml:105 `timeout: 900  # ... (default: 900 =
+    15 min)`). A user who copies the README block verbatim silently gets a
+    300 s timeout, not the 900 s default the comment claims. The
+    `config.example.yaml` requirement of this line was already verified in
+    the cb131a3 run (README.md:138-143 is the only new surface).
+  - Verdict: the line's requirement (config.example.yaml + README explain
+    the new key with an example value) is now met → **works**, with the
+    timeout-default misstatement returned as a finding.
+- 5: re-tested — `go test ./...` on the clean worktree at aa43159:
+  - First run: exit 1 — `fetcher` failed `TestWidenedValueAppliesToRunYtDlp`
+    again with `FetchVideoMeta with metadataTimeout=3s failed: … signal:
+    killed`, the same known timing flake recorded in the cb131a3 run;
+    `git diff origin/main...HEAD -- fetcher/` is 0 lines (package
+    untouched).
+  - `go test ./fetcher/` alone: PASS (2.5 s).
+  - Clean full re-run (no concurrent load): `go test ./...` → exit 0, 16
+    packages `ok`, no FAIL lines. Log at `go-test-aa43159-rerun.log` in
+    the tester's temp dir.
+  - Setup check on the fresh worktree: `make build` exit 0; `./ytss
+    --version` → `v0.5.4-47-gaa43159`; `./ytss --help` lists the
+    channel/video/run/tui commands.
