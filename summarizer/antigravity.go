@@ -15,6 +15,8 @@ import (
 //
 // The model field (from config or SummarizeOptions) is passed as --model to agy
 // when set. When unset, agy uses its persistent interactive-session model selection.
+// The `--model` flag is grounded against agy 1.5.18 (see
+// docs/loom/2026-11-25-antigravity-model-config/evidence/acceptance-test-evidence.md).
 type AntigravityCLISummarizer struct {
 	binaryPath string
 	timeout    time.Duration

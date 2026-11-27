@@ -327,6 +327,48 @@ output_dir: "./out"
 	}
 }
 
+func TestLoad_AntigravityModelKey(t *testing.T) {
+	yaml := `
+llm:
+  antigravity-cli:
+    model: "gemini-4-hydrogen-low"
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, want := cfg.LLM.Antigravity.Model, "gemini-4-hydrogen-low"; got != want {
+		t.Errorf("Antigravity.Model: got %q, want %q", got, want)
+	}
+}
+
+func TestLoad_AntigravityModelAbsent(t *testing.T) {
+	yaml := `
+llm:
+  antigravity-cli:
+    timeout: 900
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.LLM.Antigravity.Model != "" {
+		t.Errorf("Antigravity.Model: got %q, want empty when key absent", cfg.LLM.Antigravity.Model)
+	}
+}
+
 func TestReloadPartial_UpdatesTimezone(t *testing.T) {
 	initial := `
 timezone: "UTC"

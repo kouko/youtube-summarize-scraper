@@ -207,9 +207,9 @@ type GeminiCLIConfig struct {
 // it is passed as `--model <value>` to agy on every Summarize call. When
 // unset, behaviour is identical to the current implementation (no model flag).
 type AntigravityCLIConfig struct {
-	Path     string `yaml:"path"`      // Path to agy binary (default: search in PATH)
-	Timeout  int    `yaml:"timeout"`   // Seconds per LLM request (default: 900)
-	Model    string `yaml:"model"`     // Optional model name; when set, passed as --model to agy
+	Path    string `yaml:"path"`    // Path to agy binary (default: search in PATH)
+	Timeout int    `yaml:"timeout"` // Seconds per LLM request (default: 900)
+	Model   string `yaml:"model"`   // Optional model name; when set, passed as --model to agy
 }
 
 type QwenCodeConfig struct {

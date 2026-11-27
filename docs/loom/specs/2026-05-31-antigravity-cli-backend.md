@@ -60,6 +60,11 @@ field — `agy` has no per-call `--model` flag (model is set interactively via
 `/model` and persists); a silent-no-op field would mislead. Document the
 limitation in `config.example.yaml`.
 
+> **Superseded:** `agy` ≥ 1.5.x supports a per-call `--model` flag, so the
+> limitation above no longer holds. `2026-11-25-antigravity-model-config`
+> reverses this decision; see
+> [docs/loom/2026-11-25-antigravity-model-config/spec.md](../2026-11-25-antigravity-model-config/spec.md).
+
 ## Alternatives Considered
 (Axis 4 — grounded in this session's empirical tests + official docs + GitHub issues)
 1. **stdout read (CHOSEN)** — mirror `gemini.go`. Pros: matches existing pattern,
