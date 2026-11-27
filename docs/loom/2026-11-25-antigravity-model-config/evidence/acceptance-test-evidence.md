@@ -258,3 +258,93 @@ heading, and the example states the real 900 s default.
     transcriber, tui, plus the four evidence/probes packages); no FAIL
     lines. The known fetcher timing flake did not reproduce. Log at
     `go-test-5ded931.log` in the tester's temp dir.
+
+## Re-run on 2026-11-27, at ad1acab (full sha ad1acabbed7eed3583be4b576946fbe1059a7dd9)
+
+Fresh `git worktree` at ad1acab (detached HEAD). The functional fix commit
+ad1acab is the only code change since 5ded931. `git diff 5ded931..ad1acab --
+'*.go' ':!*_test.go'` shows exactly two hunks:
+- config/config.go — gofmt alignment of the `AntigravityCLIConfig` struct
+  field comments; `git diff -w 5ded931..ad1acab -- config/config.go` is
+  empty, so purely whitespace, no semantic change.
+- summarizer/antigravity.go — 2 added comment lines citing agy 1.5.18 as
+  the grounding for the `--model` flag.
+
+Test changes: config/config_test.go adds `TestLoad_AntigravityModelKey` and
+`TestLoad_AntigravityModelAbsent`; summarizer/summarizer_test.go extends
+`TestNewSingleProvider_Antigravity` with a model-set assertion and adds
+`TestNewSingleProvider_AntigravityModelAbsent`. Docs change: a "Superseded"
+blockquote appended to docs/loom/specs/2026-05-31-antigravity-cli-backend.md
+(prose only). The Acceptance-line-4 surfaces (README.md, config.example.yaml,
+docs/loom/specs/ytss-design.md) have 0 lines of diff since 5ded931.
+
+### New/extended tests — RED→GREEN capability (checked by reading the assertions; source not mutated)
+
+- `TestLoad_AntigravityModelKey`: writes YAML `llm.antigravity-cli.model:
+  "gemini-4-hydrogen-low"`, `Load`s it, asserts
+  `cfg.LLM.Antigravity.Model == "gemini-4-hydrogen-low"`. Regression it
+  catches: a missing/misnamed `yaml:"model"` tag or field leaves `Model`
+  empty (DefaultConfig sets only `Timeout: 900`, config/config.go:372-374)
+  → t.Errorf fires.
+- `TestLoad_AntigravityModelAbsent`: YAML with `timeout: 900` and no
+  `model` key asserts `Model == ""` — catches a non-empty default being
+  injected.
+- `TestNewSingleProvider_Antigravity` (extended): builds
+  `config.LLMConfig{Antigravity: {Timeout: 900, Model:
+  "gemini-4-hydrogen-low"}}`, calls `newSingleProvider("antigravity-cli",
+  cfg)` (the factory wires `model: cfg.Antigravity.Model`,
+  summarizer/summarizer.go:187-192), asserts
+  `(*AntigravityCLISummarizer).model == "gemini-4-hydrogen-low"` — catches
+  the factory dropping the field.
+- `TestNewSingleProvider_AntigravityModelAbsent`: asserts `ag.model == ""`
+  when the key is absent — catches a hardcoded model being injected.
+- Both files are internal packages (`package config`, `package
+  summarizer`), so the assertions read the real unexported field and
+  function directly; no stub can mask a wiring regression.
+
+### Targeted runs at ad1acab (GREEN)
+
+- `go test ./config/ -run 'TestLoad_Antigravity' -v -count=1` → PASS
+  `TestLoad_AntigravityModelKey` and `TestLoad_AntigravityModelAbsent`;
+  `ok github.com/kouko/youtube-summarize-scraper/config 0.636s`.
+- `go test ./summarizer/ -run
+  'TestNewSingleProvider_Antigravity|TestAntigravityCLISummarize_ArgsModelFlag|TestAntigravityCLISummarize_NonQuotaErrorNotMisclassified'
+  -v -count=1` → PASS all four (both provider-wiring tests, the rewritten
+  args test, the non-quota error classification);
+  `ok github.com/kouko/youtube-summarize-scraper/summarizer 1.534s`.
+  `TestAntigravityCLISummarize_ArgsModelFlag` (unchanged since cb131a3)
+  still covers unset → no flag, set → `--model <value>`, opts override.
+
+- 1: carried over — the fix changes no behavior (diff is alignment,
+  comments, tests, prose); the live agy evidence from cb131a3 and the
+  rewritten-args unit test stand. The new parse→factory tests, run at
+  ad1acab, additionally prove the pinned model reaches the summariser.
+- 2: carried over — same reason; the new absent-key tests, run at ad1acab,
+  re-prove "no key → empty → no flag".
+- 3: carried over — same reason; error and fallback code untouched.
+- 4: re-tested — the three documents, re-checked at ad1acab:
+  README.md:136-151 (`#### Antigravity-cli (agy)` subsection with the model
+  key, `gemini-4-hydrogen-low` example, `timeout: 900`, and the
+  unset-behaviour line); config.example.yaml:103-108 (model-key block);
+  docs/loom/specs/ytss-design.md:111-116 (same block).
+  `git diff 5ded931..HEAD -- README.md config.example.yaml
+  docs/loom/specs/ytss-design.md` is 0 lines — content unchanged and
+  complete since the previous round. → works.
+- 5: re-tested — `go test ./...` at ad1acab:
+  - First attempt before the setup step failed to build: `embedded` and the
+    packages importing it (`pipeline`, `tui`, two older evidence/probes
+    packages) failed with `pattern bin: cannot embed directory bin:
+    contains no embeddable files` — a clean-copy setup artifact, not a test
+    failure; the README build step (`make build`) provisions
+    `embedded/bin/<os>-<arch>`.
+  - Setup check: `make build` exit 0 (downloads yt-dlp, compiles ffmpeg +
+    whisper from source into `embedded/bin/darwin-arm64/`);
+    `./ytss --version` → `v0.5.4-51-gad1acab`; `./ytss --help` lists the
+    channel/video/run/tui commands.
+  - Full suite after setup: `go test ./...` → exit 0, every package `ok`
+    (cmd, config, fetcher, lang, output, pipeline, subtitle, summarizer,
+    transcriber, tui, plus the five evidence/probes packages), no FAIL
+    lines; the known fetcher timing flake did not reproduce. Log at
+    `go-test-ad1acab-rerun.log` in the tester's temp dir.
+  - The suite includes the new config and summarizer wiring tests (run
+    individually above and again inside this full run).
