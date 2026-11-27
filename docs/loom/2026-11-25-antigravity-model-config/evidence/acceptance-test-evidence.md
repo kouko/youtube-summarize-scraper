@@ -209,3 +209,52 @@ adds that documentation and touches nothing else
   - Setup check on the fresh worktree: `make build` exit 0; `./ytss
     --version` → `v0.5.4-47-gaa43159`; `./ytss --help` lists the
     channel/video/run/tui commands.
+
+## Re-run on 2026-11-27, at 5ded931 (full sha 5ded93151a695a6b177f203e5d0d559332d9c32f)
+
+Fresh `git worktree` at 5ded931 (detached HEAD). `git diff aa43159..5ded931
+--name-only` → only README.md plus the two loom docs commits; no code,
+config or test change. The fix addresses the two findings of the aa43159
+run: the antigravity content is now its own `#### Antigravity-cli (agy)`
+heading, and the example states the real 900 s default.
+
+- 1: carried over — the fix diff changes only README.md; the summarizer
+  args, factory wiring, parse probe and live-agy probe results are
+  byte-identical to the cb131a3 run (proven again at aa43159).
+- 2: carried over — same reason.
+- 3: carried over — same reason.
+- 4: re-tested — README surface, in full, on the clean worktree at 5ded931:
+  - Heading structure: `#### OpenAI-compatible servers (single or multiple)`
+    (README.md:99) → its Naming rules list (README.md:127-131) and
+    Breaking-change blockquote (README.md:133-134) → blank line (135) →
+    `#### Antigravity-cli (agy)` (README.md:136), a sibling subsection
+    under `### Configuration`. The Naming rules list and breaking-change
+    note are back inside the openai-compat subsection, each preceded by a
+    blank line (126, 132). Heading sequence elsewhere unchanged and sane
+    (`### Configuration` 89 → the two `####` subsections 99/136 →
+    `### Commands` 154); README fence count 22 = even.
+  - The example yaml block (README.md:146-151) now says
+    `timeout: 900            # Seconds per LLM request (default: 900 = 15
+    min)` and parses as valid YAML:
+    `{'antigravity-cli': {'path': '', 'timeout': 900, 'model':
+    'gemini-4-hydrogen-low'}}`.
+  - Cross-check of the 900 s default: `DefaultConfig` →
+    `Antigravity: AntigravityCLIConfig{Timeout: 900}`
+    (config/config.go:372-374); struct comment `// Seconds per LLM request
+    (default: 900)` (config/config.go:211); config.example.yaml:105
+    `timeout: 900  # ... (default: 900 = 15 min)`. All agree with the README
+    example now.
+  - The section still documents the optional `model` key, the
+    `gemini-4-hydrogen-low` example value, and the unset behaviour verbatim
+    ("When unset, agy uses its persistent interactive-session model selection
+    (no `--model` flag sent)", README.md:140-141). config.example.yaml's
+    model-key block (103-108) is unchanged. → works.
+- 5: re-tested — `go test ./...` on the clean worktree at 5ded931:
+  - Setup check: `make build` exit 0; `./ytss --version` →
+    `v0.5.4-49-g5ded931`; `./ytss --help` lists the channel/video/run/tui
+    commands.
+  - Full suite: `go test ./...` → exit 0 on the first run; 16 packages `ok`
+    (cmd, config, fetcher, lang, output, pipeline, subtitle, summarizer,
+    transcriber, tui, plus the four evidence/probes packages); no FAIL
+    lines. The known fetcher timing flake did not reproduce. Log at
+    `go-test-5ded931.log` in the tester's temp dir.
