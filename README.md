@@ -124,6 +124,23 @@ llm:
     box2: { endpoint: "http://192.168.1.11:1234/v1", model: "qwen2.5-7b-instruct" }
 ```
 
+Antigravity-cli model configuration:
+
+When the optional `model` key is set under `llm.antigravity-cli` in the config
+(e.g. `model: "gemini-4-hydrogen-low"`), it is passed as `--model <value>` to
+agy on every `ytss` summarise call. When unset, agy uses its persistent
+interactive-session model selection (no `--model` flag sent). The model name
+itself already encodes the reasoning effort (e.g. `hydrogen-low` = low
+effort), so no separate `effort` configuration key is needed.
+
+Example (under `llm`):
+
+```yaml
+antigravity-cli:
+  path: ""                # Path to agy binary (default: search in PATH)
+  timeout: 300            # Seconds per LLM request (default: 300 = 5 min)
+  model: "gemini-4-hydrogen-low"  # Optional; model name encodes effort
+```
 Naming rules:
 
 - Instance names are user-defined and unlimited; reference them as `openai-compat:<name>`.
