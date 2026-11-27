@@ -1,0 +1,161 @@
+# Pin the model used by the antigravity-cli provider — acceptance test evidence
+
+Tried on 2026-11-27, in a clean `git worktree` of the project at `cb131a3`
+(full sha `cb131a3a9d2fe889e4c652296b41e4cbdb1707d5`), via README setup
+(`make build`, which downloads yt-dlp and compiles ffmpeg + whisper from
+source into `embedded/bin/darwin-arm64/`).
+
+Environment: agy 1.5.18 authenticated (`agy models` lists
+`gemini-4-hydrogen-low` plus the full interactive `/model` list).
+
+## 1. 設定新鍵後，每次 agy 呼叫都實際帶上指定的模型（含檔位）；以單元測試驗證參數組裝，並以一次真實呼叫驗證實際生效（回應的模型/用量可辨識）。
+
+- How I tried it (unit, arg assembly):
+  `go test ./summarizer/ -run "TestAntigravityCLISummarize" -v -count=1`
+  in the clean worktree. `TestAntigravityCLISummarize_ArgsModelFlag` was run
+  with a fake `agy` that echoes its argv (`printf '%s' "$*"`):
+  - struct model unset + opts.Model empty → args contain `--print-timeout`
+    and NO `-m`/`--model`/`-p`/`--print`;
+  - struct `model: "gemini-4-hydrogen-low"` → args contain
+    `--model gemini-4-hydrogen-low`, and the result carries
+    `result.Model == "gemini-4-hydrogen-low"`;
+  - `SummarizeOptions.Model: "gemini-4-neon-medium"` over the struct field →
+    args contain `--model gemini-4-neon-medium`.
+- How I tried it (parse → factory wiring, probe
+  `TestAcceptanceParse_ModelKey` in `config/` and
+  `TestAcceptanceFactory_AntigravityModelWired` in `summarizer/`, temp probe
+  files added by the tester and removed afterwards):
+  - YAML with `llm.antigravity-cli.model: "gemini-4-hydrogen-low"` loaded via
+    `config.Load`, then `NewSummarizer(cfg.LLM)` → the resulting
+    `*AntigravityCLISummarizer` has `model == "gemini-4-hydrogen-low"`.
+  - PASS both.
+- How I tried it (real call, probe `TestAntigravityLive_SetModel` run with
+  `YTSS_LIVE_AGY=1`, exercising the real `AntigravityCLISummarizer.Summarize`
+  code path against real agy 1.5.18):
+  - model = `gemini-4-hydrogen-low`, prompt `Reply with exactly the single
+    word: hello`.
+  - Returned in 5.21s: no error, `result.Model =
+    "gemini-4-hydrogen-low"`, text == `hello`.
+  - That agy actually received and enforced `--model` is proven by the
+    inverse probe (section 3): a bogus value made real agy fail with
+    `error: invalid model selection (--model "bogus-model…")`, i.e. agy
+    reads the flag the summarizer sends.
+  - The result.Model flows to the output frontmatter: `pipeline` sets
+    `fmData.LLMModel = summaryResult.Model` and the frontmatter writer emits
+    it as `llm_model` (file refs: pipeline/pipeline.go:982,1479;
+    output/frontmatter.go:89).
+- What came back: all probes PASS.
+- Evidence: probe `test_antigravity_live_set_model` output
+  `LIVE MODEL OK: model=gemini-4-hydrogen-low text="hello"`;
+  `TestAntigravityCLISummarize_ArgsModelFlag`;
+  summarizer/antigravity.go:47-54 (arg assembly);
+  summarizer/summarizer.go:173-181 (factory wiring).
+
+## 2. 未設定新鍵時不送任何模型參數，行為與現狀一致；既有使用者 config 不需改動即可繼續執行。
+
+- How I tried it:
+  - Unit: same `TestAntigravityCLISummarize_ArgsModelFlag` first block —
+    with no model on the struct and empty `SummarizeOptions`, the fake agy
+    echoed argv contains `--print-timeout` only; the loop asserts no
+    `--model`/`-m` flag. PASS.
+  - Parse probe `TestAcceptanceParse_ModelKey` second block: a YAML config
+    with `antigravity-cli: { timeout: 900 }` and NO `model` key parses to
+    `Model == ""`. PASS. `DefaultConfig()` likewise leaves `Model` empty
+    (config/config.go:372-374) and the struct field is additive
+    (`yaml:"model"`), so an existing config file (which never names the key)
+    loads unchanged.
+  - The rewritten test also keeps the original test's assertions that
+    matter: `--print-timeout` present, and no `-p`/`--print` flag when
+    piping (plan Risk 3 requirement). PASS in the same run.
+  - The user's own `config.yaml` (current provider: gemini-cli) has no
+    `antigravity-cli` block at all; loading such configs is covered by the
+    additive-field rule above.
+- What came back: PASS.
+- Evidence: `TestAntigravityCLISummarize_ArgsModelFlag`,
+  `TestAcceptanceParse_ModelKey`.
+
+## 3. agy 拒絕無效的模型指定時，錯誤以可讀訊息進入現有 fallback 流程，不靜默失敗（原則 1）。
+
+- How I tried it (real call, probe `TestAntigravityLive_InvalidModel` with
+  `YTSS_LIVE_AGY=1`, real agy 1.5.18):
+  - model = `bogus-model-that-does-not-exist-xyz`, real call.
+  - agy rejected it in 1.84s with exit status 1; the summarizer surfaced a
+    non-nil PLAIN error (not a `QuotaError`), whose stderr reads:
+    `error: invalid model selection (--model "bogus-model-that-does-not-exist-xyz" --effort ""): model bogus-model-that-does-not-exist-xyz is not recognized as a known model or custom model in settings`
+    followed by agy's full "Available models" list.
+- How the existing fallback flow is engaged (existing suite, unchanged by
+  this change):
+  - `quotaErrorFrom` (summarizer/antigravity.go:70) maps quota-ish failures
+    to `QuotaError`; everything else stays a plain error, which the
+    existing `FallbackSummarizer` passes on to the next provider — covered
+    by `TestFallback_NonQuotaError_TriesFallbackWithoutOpeningCircuit` and
+    `TestFallback_QuotaError_ImmediatelySwitchesSameTask` in
+    summarizer/fallback_test.go (pre-existing, in `go test ./...`).
+  - Unit: `TestAntigravityCLISummarize_NonQuotaErrorNotMisclassified`
+    (non-quota stderr stays a plain error) PASS in the clean-worktree run.
+- What came back: PASS; no silent failure.
+- Evidence: probe `test_antigravity_live_invalid_model` output
+  `LIVE INVALID MODEL OK: error surfaced readable: antigravity-cli:
+  execution failed: exit status 1 / stderr: error: invalid model selection
+  (--model "bogus-model-that-does-not-exist-xyz" …)`.
+
+## 4. config.example.yaml 與 README 說明新鍵與可用值範例（可用值範例如 `gemini-4-hydrogen-low`）。
+
+- How I tried it: searched the three documents named in the spec for the
+  model key and the example value:
+  - `config.example.yaml` (lines 103-108): `antigravity-cli:` block gained
+    `model: ""  # Optional model name (e.g. "gemini-4-hydrogen-low"); when
+    set, passed as --model to agy on every call.` — PRESENT.
+  - `docs/loom/specs/ytss-design.md` (lines 111-116): Config File section
+    gained the `antigravity-cli:` block with the same `model` key and
+    example — PRESENT.
+  - `README.md` — NOT UPDATED. `git diff origin/main...HEAD -- README.md`
+    is empty; README contains no mention of `model` for antigravity-cli
+    and no `gemini-4-hydrogen-low` anywhere. Its Configuration section only
+    says "See config.example.yaml for all available options" and details
+    the openai-compat backend only (README.md:89-134).
+- What came back: 2 of the 3 documents updated; README missing → **partly
+  filled**.
+- Evidence: diff stat of origin/main...HEAD (`README.md` absent);
+  grep for `gemini-4-hydrogen-low` across `*.md` (matches only
+  config.example.yaml and ytss-design.md in-repo docs, not README).
+- Note: the spec (REQ-4) also names the "README backend list"; the intent
+  line does as well. This is the one place the delivered work falls short
+  of the written requirement.
+
+## 5. `go test ./...` 全過；「不得送模型旗標」的既有測試改寫為「未設定時不送、設定時送指定值」。
+
+- How I tried it:
+  - `git show origin/main:summarizer/antigravity_test.go` shows the old test
+    `TestAntigravityCLISummarize_ArgsHaveNoModelFlag` (asserts only that no
+    model flag is sent). At `cb131a3` it is rewritten as
+    `TestAntigravityCLISummarize_ArgsModelFlag`, asserting both directions:
+    unset → no flag; struct-set → `--model <value>`; opts override →
+    `--model <overridden>`; plus `result.Model` populated. PRESENT in the
+    clean-worktree file summarizer/antigravity_test.go:67-132.
+  - Targeted runs in the clean worktree: `go test ./summarizer/` and
+    `go test ./config/` — all PASS (see sections 1-2).
+  - Full suite: `go test ./...` run in the clean worktree. First run:
+    FAIL in `fetcher` (`TestWidenedValueAppliesToRunYtDlp`):
+    `FetchVideoMeta with metadataTimeout=3s failed: … signal: killed`.
+    That package is untouched by this change (`git diff origin/main...HEAD
+    -- fetcher/` is empty), and the failure reproduced the package's known
+    timing sensitivity while `make build` (ffmpeg/whisper compilation) was
+    saturating the machine concurrently. Re-run of that test alone:
+    `--- PASS: TestWidenedValueAppliesToRunYtDlp (3.58s)`.
+  - Full-suite clean re-run (no concurrent build load): see the re-run
+    section below.
+  - Full-suite clean re-run, after `make build` finished and probe files
+    removed (no concurrent build load): `go test ./...` → exit 0, every
+    package `ok` (cmd, config, docs/loom/*/evidence/probes, fetcher, lang,
+    output, pipeline, subtitle, summarizer, transcriber, tui). The earlier
+    `fetcher` timing failure did not reproduce; that package has zero diff
+    on origin/main...HEAD.
+  - Setup check: `make build` exit 0; `./ytss --version` →
+    `v0.5.4-45-gcb131a3`; `./ytss --help` lists the channel/video/run
+    commands — the clean copy builds and runs.
+- Evidence: test runs recorded above; full-suite log at
+  `full-suite-rerun.log` in the tester's temp dir (exit 0); fetcher diff
+  empty on origin/main...HEAD.
+- Note on the "go test ./..." row: this file records what I ran; the
+  package-test command's own gate run is performed before acceptance.
