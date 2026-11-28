@@ -203,12 +203,13 @@ type GeminiCLIConfig struct {
 }
 
 // AntigravityCLIConfig configures the Google Antigravity CLI (`agy`) backend.
-// agy print mode has no per-call model flag (the model is chosen interactively
-// via /model and persists across sessions), so there is intentionally no Model
-// field here.
+// Model is an optional model name (e.g. "gemini-4-hydrogen-low"); when set,
+// it is passed as `--model <value>` to agy on every Summarize call. When
+// unset, behaviour is identical to the current implementation (no model flag).
 type AntigravityCLIConfig struct {
 	Path    string `yaml:"path"`    // Path to agy binary (default: search in PATH)
 	Timeout int    `yaml:"timeout"` // Seconds per LLM request (default: 900)
+	Model   string `yaml:"model"`   // Optional model name; when set, passed as --model to agy
 }
 
 type QwenCodeConfig struct {

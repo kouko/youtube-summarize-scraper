@@ -143,9 +143,12 @@ func TestBridgeNotifiesAfterApply(t *testing.T) {
 	if _, err := b.Write([]byte(`time=1 level=INFO msg="streaming batch complete" success=1 skipped=0 partial=0 failed=0` + "\n")); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	waitFor(t, func() bool { return state.Snapshot().Stats.Success == 1 })
-	if n.Load() == 0 {
-		t.Error("SetNotify callback not invoked after an applied event")
+	// Wait for the callback itself: the consumer applies the event and then
+	// calls notify in the same iteration, so a poller that only watches the
+	// applied state can observe Stats updated while notify has not run yet.
+	waitFor(t, func() bool { return n.Load() > 0 })
+	if state.Snapshot().Stats.Success != 1 {
+		t.Error("notify invoked but the event was not applied")
 	}
 }
 

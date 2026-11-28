@@ -64,26 +64,70 @@ func TestAntigravityCLISummarize_PassesPromptViaStdin(t *testing.T) {
 	}
 }
 
-func TestAntigravityCLISummarize_ArgsHaveNoModelFlag(t *testing.T) {
-	// agy print mode has no per-call model flag; assert we send --print-timeout
-	// but never -m/--model or -p/--print (since it reads stdin automatically when piped).
+func TestAntigravityCLISummarize_ArgsModelFlag(t *testing.T) {
+	// When model is NOT set on the summarizer struct or options, no --model flag
+	// should be sent; agy uses its persistent interactive-session model.
 	fake := writeFakeAgy(t, `printf '%s' "$*"`+"\n")
 
 	s := &AntigravityCLISummarizer{binaryPath: fake, timeout: time.Minute}
-	res, err := s.Summarize("x", SummarizeOptions{Model: "gemini-3-pro"})
+	res, err := s.Summarize("x", SummarizeOptions{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !strings.Contains(res.Text, "--print-timeout") {
-		t.Errorf("missing required flags in args: %q", res.Text)
+		t.Errorf("missing required --print-timeout flag: %q", res.Text)
 	}
 	for _, arg := range strings.Fields(res.Text) {
 		if arg == "-p" || arg == "--print" {
 			t.Errorf("print flag must not be sent when piping to agy: %q", res.Text)
 		}
 		if arg == "-m" || arg == "--model" {
-			t.Errorf("model flag must not be sent to agy: %q", res.Text)
+			t.Errorf("model flag must NOT be sent when config/opts have no model: %q", res.Text)
 		}
+	}
+
+	// When model IS set on the summarizer struct, --model <value> must be sent
+	// and echoed back in the result (SummaryResult.Model feeds the pipeline log).
+	s = &AntigravityCLISummarizer{binaryPath: fake, timeout: time.Minute, model: "gemini-4-hydrogen-low"}
+	res, err = s.Summarize("x", SummarizeOptions{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.Model != "gemini-4-hydrogen-low" {
+		t.Errorf("result.Model = %q, want gemini-4-hydrogen-low (feeds pipeline log)", res.Model)
+	}
+	hasModelFlag := false
+	args := strings.Fields(res.Text)
+	for i, arg := range args {
+		if arg == "--model" {
+			hasModelFlag = true
+			if i+1 >= len(args) || args[i+1] != "gemini-4-hydrogen-low" {
+				t.Errorf("--model value mismatch, got %q", args[i+1:])
+			}
+		}
+	}
+	if !hasModelFlag {
+		t.Errorf("--model flag not found in args: %q", res.Text)
+	}
+
+	// When model is set via SummarizeOptions (pipeline override), it must be sent.
+	s = &AntigravityCLISummarizer{binaryPath: fake, timeout: time.Minute, model: "gemini-4-hydrogen-low"}
+	res, err = s.Summarize("x", SummarizeOptions{Model: "gemini-4-neon-medium"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	hasModelFlag = false
+	args = strings.Fields(res.Text)
+	for i, arg := range args {
+		if arg == "--model" {
+			hasModelFlag = true
+			if i+1 >= len(args) || args[i+1] != "gemini-4-neon-medium" {
+				t.Errorf("--model value mismatch (opts override), got %q", args[i+1:])
+			}
+		}
+	}
+	if !hasModelFlag {
+		t.Errorf("--model flag not found in args (opts override): %q", res.Text)
 	}
 }
 

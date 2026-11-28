@@ -103,8 +103,9 @@ llm:
   antigravity-cli:                     # Google Antigravity CLI (`agy`), Gemini CLI's successor
     path: ""                           # Path to agy binary (default: search in PATH)
     timeout: 900                       # Seconds per LLM request (default: 900 = 15 min)
-                                       # NOTE: agy has no per-call model flag; the model is set
-                                       # interactively via /model and persists across sessions.
+    model: ""                          # Optional model name (e.g. "gemini-4-hydrogen-low");
+                                       # when set, passed as --model to agy on every call.
+                                       # When unset, agy uses its persistent interactive-session model.
   qwen-code:                           # Qwen Code CLI (gemini-cli fork, free 1000 req/day)
     model: "coder-model"               # "coder-model" (free tier, server-routed) or "qwen3-coder-plus" / "qwen3.5-plus" (paid)
     path: ""                           # Path to qwen binary (default: search in PATH)

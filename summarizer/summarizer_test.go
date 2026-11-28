@@ -134,6 +134,27 @@ func TestNewSingleProvider_OpenAICompatInstances(t *testing.T) {
 }
 
 func TestNewSingleProvider_Antigravity(t *testing.T) {
+	// Model set: the factory must forward cfg.Antigravity.Model to the
+	// summariser so the user's pinned model reaches `agy --model`.
+	cfg := config.LLMConfig{
+		Antigravity: config.AntigravityCLIConfig{Timeout: 900, Model: "gemini-4-hydrogen-low"},
+	}
+	s, err := newSingleProvider("antigravity-cli", cfg)
+	if err != nil {
+		t.Fatalf("newSingleProvider(antigravity-cli): %v", err)
+	}
+	ag, ok := s.(*AntigravityCLISummarizer)
+	if !ok {
+		t.Fatalf("expected *AntigravityCLISummarizer, got %T", s)
+	}
+	if ag.model != "gemini-4-hydrogen-low" {
+		t.Errorf("model not wired from config: got %q, want %q", ag.model, "gemini-4-hydrogen-low")
+	}
+}
+
+func TestNewSingleProvider_AntigravityModelAbsent(t *testing.T) {
+	// Model absent: the factory must leave the summariser's model empty so no
+	// --model flag is sent (backward-compatible interactive-session behavior).
 	cfg := config.LLMConfig{
 		Antigravity: config.AntigravityCLIConfig{Timeout: 900},
 	}
@@ -141,8 +162,12 @@ func TestNewSingleProvider_Antigravity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newSingleProvider(antigravity-cli): %v", err)
 	}
-	if _, ok := s.(*AntigravityCLISummarizer); !ok {
+	ag, ok := s.(*AntigravityCLISummarizer)
+	if !ok {
 		t.Fatalf("expected *AntigravityCLISummarizer, got %T", s)
+	}
+	if ag.model != "" {
+		t.Errorf("model should be empty when config key absent: got %q", ag.model)
 	}
 }
 

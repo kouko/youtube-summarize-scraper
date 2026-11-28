@@ -1,0 +1,71 @@
+{
+  "schema": "loom-attestation/v2",
+  "change_id": "2026-11-25-antigravity-model-config",
+  "content_digest": "042ce5b3e71aeab002cb55cd3232fa1023a98bf4",
+  "executions": [
+    {
+      "kind": "package-tests",
+      "command": "go test ./...",
+      "artifact": "",
+      "result": "pass",
+      "command_digest": "1bb497e3e13a1105cf24e3359fa3ef75de08b66ff8a2839cd7f9ea97824d9eb3"
+    },
+    {
+      "kind": "adversarial",
+      "no_program": "Build's hand-off records no adversarial program committed for this change: a one-key additive config field arguing an existing CLI provider pattern, with the plan's risks covered by permanent RED->GREEN tests (config parse, factory wiring, args assembly, result.Model) and live agy evidence from independent acceptance testing."
+    }
+  ],
+  "verdicts": [
+    {
+      "reviewer": "reviewer-a",
+      "vendor": "litellm",
+      "model": "hyper-coding-group-200k",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": [
+        {
+          "severity": "nit",
+          "dimension": "tests",
+          "anchor": "tui/bridge_test.go:149",
+          "text": "Non-blocking: the repaired test enforces the 'after' half of notify-after-apply only probabilistically; a hypothetical reversal of applyEvent and notify in consume() would escape detection unless the poller samples the window between them. Recorded in the closing verdict; digest budget exhausted (3/3), shipped as-is.",
+          "fix": "A later change may assert Stats.Success == 1 inside the SetNotify callback (gate pattern already used at tui/bridge_test.go:238-241) for a deterministic ordering check."
+        }
+      ]
+    },
+    {
+      "reviewer": "reviewer-b",
+      "vendor": "litellm",
+      "model": "hyper-coding-group-200k",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": []
+    }
+  ],
+  "findings": [],
+  "selection": null,
+  "intent_confirmed_sha": "37652e2",
+  "tested_commit": "474c3ac",
+  "reviewed_commit": "18c7f59dd4ca79504447435dfabf4e91b6af415c",
+  "acceptance_status": [
+    {
+      "acceptance": 1,
+      "status": "works"
+    },
+    {
+      "acceptance": 2,
+      "status": "works"
+    },
+    {
+      "acceptance": 3,
+      "status": "works"
+    },
+    {
+      "acceptance": 4,
+      "status": "works"
+    },
+    {
+      "acceptance": 5,
+      "status": "works"
+    }
+  ]
+}

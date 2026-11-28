@@ -133,6 +133,24 @@ Naming rules:
 > **Breaking change:** `openai-compat` is now a map. A pre-existing single-server
 > config (`openai-compat: { endpoint: ... }`) must be nested under a `default:` key.
 
+#### Antigravity-cli (agy)
+
+When the optional `model` key is set under `llm.antigravity-cli` in the config
+(e.g. `model: "gemini-4-hydrogen-low"`), it is passed as `--model <value>` to
+agy on every `ytss` summarise call. When unset, agy uses its persistent
+interactive-session model selection (no `--model` flag sent). The model name
+itself already encodes the reasoning effort (e.g. `hydrogen-low` = low
+effort), so no separate `effort` configuration key is needed.
+
+Example (under `llm`):
+
+```yaml
+antigravity-cli:
+  path: ""                # Path to agy binary (default: search in PATH)
+  timeout: 900            # Seconds per LLM request (default: 900 = 15 min)
+  model: "gemini-4-hydrogen-low"  # Optional; model name encodes effort
+```
+
 ### Commands
 
 | Command | Description |

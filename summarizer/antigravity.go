@@ -13,13 +13,14 @@ import (
 // headless print mode. Prompt is passed via stdin to avoid ARG_MAX limits on
 // long transcriptions.
 //
-// Unlike the Gemini CLI, agy print mode has no per-call model flag: the model
-// is chosen interactively via the /model slash command and persists across
-// sessions. There is therefore no Model field here — config exposes only path
-// and timeout. (Confirmed against agy 1.0.3 `--help` and antigravity.google docs.)
+// The model field (from config or SummarizeOptions) is passed as --model to agy
+// when set. When unset, agy uses its persistent interactive-session model selection.
+// The `--model` flag is grounded against agy 1.5.18 (see
+// docs/loom/2026-11-25-antigravity-model-config/evidence/acceptance-test-evidence.md).
 type AntigravityCLISummarizer struct {
 	binaryPath string
 	timeout    time.Duration
+	model      string
 }
 
 func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions) (SummarizeResult, error) {
@@ -41,12 +42,23 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
+	// Build agy CLI args. When a model is configured (either from struct field
+	// or from SummarizeOptions), pass --model <value>; otherwise omit the flag
+	// so agy uses its persistent interactive-session model selection.
+	// opts.Model overrides struct field, mirroring claude-code/gemini-cli pattern.
+	args := []string{"--print-timeout", timeout.String()}
+	model := a.model
+	if opts.Model != "" {
+		model = opts.Model
+	}
+	if model != "" {
+		args = append(args, "--model", model)
+	}
+
 	// Use stdin pipe for prompt content to avoid OS ARG_MAX limits on long transcripts.
 	// agy automatically reads from stdin in print mode when no -p/--print flag is
 	// provided and stdin is not a TTY.
 	// --print-timeout bounds the headless wait (agy default is 5m).
-	// No model flag exists in agy print mode (see type doc).
-	args := []string{"--print-timeout", timeout.String()}
 	cmd := exec.CommandContext(ctx, binary, args...)
 
 	var stdout, stderr bytes.Buffer
@@ -66,5 +78,6 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	return SummarizeResult{
 		Text:     StripThinkingTags(strings.TrimSpace(stdout.String())),
 		Provider: "antigravity-cli",
+		Model:    model,
 	}, nil
 }
