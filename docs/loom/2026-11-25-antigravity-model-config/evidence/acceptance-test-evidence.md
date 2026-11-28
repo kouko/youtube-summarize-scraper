@@ -348,3 +348,51 @@ docs/loom/specs/ytss-design.md) have 0 lines of diff since 5ded931.
     `go-test-ad1acab-rerun.log` in the tester's temp dir.
   - The suite includes the new config and summarizer wiring tests (run
     individually above and again inside this full run).
+
+## Re-run on 2026-11-28, at 474c3ac (full sha 474c3ac2b118dce68a35bc89131737867355b0c7)
+
+Fresh `git worktree` at 474c3ac (detached HEAD). Repair range
+ad1acab..474c3ac contains exactly one code commit, 474c3ac, touching only
+`tui/bridge_test.go` (plus loom docs commits 769a96f/69da15e). The fix is a
+test-side TOCTOU: `TestBridgeNotifiesAfterApply` previously polled the
+applied state (`state.Snapshot().Stats.Success == 1`) and then read the
+notify counter; the consumer goroutine applies the event and calls notify in
+the same iteration, so under CI `-race` the poller could observe Stats
+applied before the consumer reached the notify call. The fixed test waits on
+the callback itself (`n.Load() > 0`) and then asserts the event was applied
+(`state.Snapshot().Stats.Success != 1` → error). No production code changed.
+
+- 1: carried over — the repair diff is test-only (`git diff ad1acab..474c3ac
+  -- ':!tui/bridge_test.go' ':!docs/**'` is empty); the summarizer arg
+  assembly, factory wiring, parse probes and live agy probes from the
+  cb131a3/ad1acab runs stand.
+- 2: carried over — same reason; no config or code change.
+- 3: carried over — same reason.
+- 4: carried over — `git diff ad1acab..474c3ac -- README.md
+  config.example.yaml docs/loom/specs/ytss-design.md` is 0 lines; sanity
+  grep re-confirms `gemini-4-hydrogen-low` present in all three
+  (README.md ×2, config.example.yaml ×1, ytss-design.md ×1).
+- 5: re-tested — full suite on the clean worktree at 474c3ac:
+  - Setup check: `make build` exit 0 (yt-dlp/ffmpeg/whisper already
+    provisioned by the project's own scripts — copied from the repo's
+    embedded/bin and scripts confirmed skip-existing; no rebuild);
+    `./ytss --version` → `v0.5.4-54-g474c3ac`; `./ytss --help` lists the
+    channel/video/run/tui commands.
+  - Repair test under race: `go test -race ./tui/ -run
+    TestBridgeNotifiesAfterApply -count=3 -v` → PASS ×3,
+    `ok github.com/kouko/youtube-summarize-scraper/tui 2.270s`.
+  - Full tui suite under race: `go test -race ./tui/ -count=1` →
+    `ok … 5.710s`.
+  - Full suite: `go test ./...` — first run FAIL in `fetcher`
+    (`TestWidenedValueAppliesToRunYtDlp`, `FetchVideoMeta with
+    metadataTimeout=3s failed: … signal: killed`), the same pre-existing
+    timing flake recorded in every earlier round; `git diff
+    origin/main...HEAD -- fetcher/` is 0 lines. Isolated re-run:
+    `go test ./fetcher/ -run TestWidenedValueAppliesToRunYtDlp -count=1 -v`
+    → PASS (1.63s). Clean full re-run (no concurrent load):
+    `go test ./...` → exit 0, 16 packages `ok`, no FAIL lines. Logs at
+    `go-test-474c3ac.log` and `go-test-474c3ac-rerun.log` in the tester's
+    temp dir.
+  - The rewritten `TestAntigravityCLISummarize_ArgsModelFlag` and the
+    config/summarizer wiring tests pass inside this full run (their
+    targeted runs at ad1acab are in the previous section).
