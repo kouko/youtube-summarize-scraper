@@ -1,7 +1,7 @@
 {
   "schema": "loom-attestation/v2",
   "change_id": "2026-11-25-antigravity-model-config",
-  "content_digest": "8bcd233d06dabf8bf28cc89b084963759e3ef637",
+  "content_digest": "042ce5b3e71aeab002cb55cd3232fa1023a98bf4",
   "executions": [
     {
       "kind": "package-tests",
@@ -22,7 +22,15 @@
       "model": "hyper-coding-group-200k",
       "lens": "code",
       "verdict": "PASS",
-      "findings": []
+      "findings": [
+        {
+          "severity": "nit",
+          "dimension": "tests",
+          "anchor": "tui/bridge_test.go:149",
+          "text": "Non-blocking: the repaired test enforces the 'after' half of notify-after-apply only probabilistically; a hypothetical reversal of applyEvent and notify in consume() would escape detection unless the poller samples the window between them. Recorded in the closing verdict; digest budget exhausted (3/3), shipped as-is.",
+          "fix": "A later change may assert Stats.Success == 1 inside the SetNotify callback (gate pattern already used at tui/bridge_test.go:238-241) for a deterministic ordering check."
+        }
+      ]
     },
     {
       "reviewer": "reviewer-b",
@@ -36,8 +44,8 @@
   "findings": [],
   "selection": null,
   "intent_confirmed_sha": "37652e2",
-  "tested_commit": "ad1acab",
-  "reviewed_commit": "69da15e1c6b2da9ddf8e5e0962e3c1cee50f1a92",
+  "tested_commit": "474c3ac",
+  "reviewed_commit": "18c7f59dd4ca79504447435dfabf4e91b6af415c",
   "acceptance_status": [
     {
       "acceptance": 1,
