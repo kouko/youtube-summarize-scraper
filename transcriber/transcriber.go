@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/kouko/youtube-summarize-scraper/config"
@@ -147,6 +148,12 @@ func (t *Transcriber) runWhisper(modelPath string, audioPath string, outputBase 
 	if t.whisperConfig.VAD {
 		vadModelPath := t.resolveModelPath(vadModelName)
 		args = append(args, "--vad", "--vad-model", vadModelPath)
+	}
+
+	// Pass the whisper.cpp thread count when configured; when unset (0),
+	// the command stays byte-identical to the previous behavior.
+	if t.whisperConfig.Threads > 0 {
+		args = append(args, "-t", strconv.Itoa(t.whisperConfig.Threads))
 	}
 
 	timeout := time.Duration(t.whisperConfig.TranscribeTimeout) * time.Minute

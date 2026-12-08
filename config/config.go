@@ -157,6 +157,11 @@ type WhisperConfig struct {
 	// segments. Opt-in: when false (the default) the whisper-cli command
 	// is byte-identical to the pre-VAD behavior.
 	VAD bool `yaml:"vad"`
+	// Threads sets whisper.cpp's thread count (-t N, e.g. 8 for an M4's
+	// 10 cores). Opt-in: when 0 (the default) no -t flag is passed, so
+	// the whisper-cli command stays byte-identical to the previous
+	// behavior.
+	Threads int `yaml:"threads"`
 }
 
 type CookieConfig struct {

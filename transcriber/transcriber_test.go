@@ -116,3 +116,43 @@ func TestRunWhisper_VADFlag(t *testing.T) {
 		}
 	})
 }
+
+func TestRunWhisper_ThreadsFlag(t *testing.T) {
+	// Acceptance: when threads is set (> 0), whisper-cli receives `-t N`;
+	// when unset (0, the default), no `-t` flag is passed and the command
+	// stays byte-identical to the pre-threads behavior.
+	tmp := t.TempDir()
+	argsFile := filepath.Join(tmp, "args.txt")
+	fake := writeFakeWhisper(t, argsFile)
+
+	outBase := filepath.Join(tmp, "out")
+	base := []string{"-m", "mm", "-f", "aa", "-osrt", "-of", outBase, "-l", "zh"}
+
+	t.Run("thread_flag_when_set", func(t *testing.T) {
+		tr := NewTranscriber(fake, "", "", config.WhisperConfig{
+			ModelDir:          filepath.Join(tmp, "models"),
+			TranscribeTimeout: 1,
+			Threads:           8,
+		})
+		if err := tr.runWhisper("mm", "aa", outBase, "zh"); err != nil {
+			t.Fatalf("runWhisper: %v", err)
+		}
+		want := append(slices.Clone(base), "-t", "8")
+		if got := readArgsFile(t, argsFile); !slices.Equal(got, want) {
+			t.Errorf("args with threads set:\n got %q\nwant %q", got, want)
+		}
+	})
+
+	t.Run("no_thread_flag_when_unset", func(t *testing.T) {
+		tr := NewTranscriber(fake, "", "", config.WhisperConfig{
+			ModelDir:          filepath.Join(tmp, "models"),
+			TranscribeTimeout: 1,
+		})
+		if err := tr.runWhisper("mm", "aa", outBase, "zh"); err != nil {
+			t.Fatalf("runWhisper: %v", err)
+		}
+		if !slices.Equal(readArgsFile(t, argsFile), base) {
+			t.Errorf("args with threads unset must be byte-identical to pre-threads behavior, got %q", readArgsFile(t, argsFile))
+		}
+	})
+}

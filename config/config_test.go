@@ -114,6 +114,32 @@ whisper:
 	}
 }
 
+func TestWhisperConfig_Threads(t *testing.T) {
+	// (a) Default is 0 — no -t flag is passed; opt-in so upgrading an
+	// existing config never silently changes whisper's thread usage
+	// (backward compatible).
+	if got := DefaultConfig().Whisper.Threads; got != 0 {
+		t.Errorf("default Threads: got %d, want 0 (opt-in)", got)
+	}
+
+	// (b) A YAML override parses through to the field.
+	yaml := `
+whisper:
+  threads: 8
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Whisper.Threads != 8 {
+		t.Errorf("override Threads: got %d, want 8", cfg.Whisper.Threads)
+	}
+}
+
 func TestSummaryConfig_Style(t *testing.T) {
 	// (a) Default is "outline" (the list-style built-in) — preserves the
 	// pre-selector default behavior; article is opt-in.
