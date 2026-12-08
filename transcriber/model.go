@@ -17,6 +17,12 @@ var knownCustomPrefixes = []string{
 	"kotoba-ja",
 }
 
+// vadModelName is the whisper.cpp Silero VAD model. It uses the standard
+// "ggml-{name}.bin" naming, so resolveModelPath maps it to
+// "<model_dir>/ggml-silero-vad.bin". Its download source is registered
+// separately (WhisperConfig.ModelSources).
+const vadModelName = "silero-vad"
+
 // resolveModelPath returns the full filesystem path where the model file
 // should be located. ModelDir is already expanded by config.Load().
 func (t *Transcriber) resolveModelPath(modelName string) string {

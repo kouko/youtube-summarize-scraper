@@ -89,6 +89,31 @@ whisper:
 	}
 }
 
+func TestWhisperConfig_VAD(t *testing.T) {
+	// (a) Default is off — opt-in; upgrading an existing config never silently
+	// enables VAD (backward compatible).
+	if got := DefaultConfig().Whisper.VAD; got != false {
+		t.Errorf("default VAD: got %t, want false (opt-in)", got)
+	}
+
+	// (b) A YAML override parses through to the field.
+	yaml := `
+whisper:
+  vad: true
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Whisper.VAD {
+		t.Error("override VAD: got false, want true")
+	}
+}
+
 func TestSummaryConfig_Style(t *testing.T) {
 	// (a) Default is "outline" (the list-style built-in) — preserves the
 	// pre-selector default behavior; article is opt-in.

@@ -153,6 +153,10 @@ type WhisperConfig struct {
 	TranscribeTimeout int               `yaml:"transcribe_timeout"`
 	DownloadTimeout   int               `yaml:"download_timeout"`
 	MaxDuration       int               `yaml:"max_duration"`
+	// VAD enables whisper.cpp's Silero VAD (--vad) to skip non-speech
+	// segments. Opt-in: when false (the default) the whisper-cli command
+	// is byte-identical to the pre-VAD behavior.
+	VAD bool `yaml:"vad"`
 }
 
 type CookieConfig struct {

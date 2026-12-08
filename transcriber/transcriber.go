@@ -142,6 +142,13 @@ func (t *Transcriber) runWhisper(modelPath string, audioPath string, outputBase 
 		args = append(args, "-l", "auto")
 	}
 
+	// Pass Silero VAD flags when enabled; when disabled, the command stays
+	// byte-identical to the pre-VAD behavior.
+	if t.whisperConfig.VAD {
+		vadModelPath := t.resolveModelPath(vadModelName)
+		args = append(args, "--vad", "--vad-model", vadModelPath)
+	}
+
 	timeout := time.Duration(t.whisperConfig.TranscribeTimeout) * time.Minute
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
