@@ -1,0 +1,42 @@
+{
+  "schema": "loom-attestation/v2",
+  "change_id": "2026-12-03-whisper-vad-thread",
+  "content_digest": "0ee4dab329ccc639af00a20dfb0709aac23c0ab7",
+  "executions": [
+    {
+      "kind": "package-tests",
+      "command": "go test ./...",
+      "artifact": "",
+      "result": "pass",
+      "command_digest": "1bb497e3e13a1105cf24e3359fa3ef75de08b66ff8a2839cd7f9ea97824d9eb3"
+    },
+    {
+      "kind": "adversarial",
+      "no_program": "No adversarial program was worth committing; the change is additive opt-in config/flag wiring with full unit test coverage and no new attack surface"
+    }
+  ],
+  "verdicts": [
+    {
+      "reviewer": "loom-code:reviewer-1",
+      "vendor": "anthropic",
+      "model": "claude-sonnet-4",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": []
+    },
+    {
+      "reviewer": "loom-code:reviewer-2",
+      "vendor": "anthropic",
+      "model": "claude-sonnet-4",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": []
+    }
+  ],
+  "findings": [],
+  "selection": null,
+  "intent_confirmed_sha": "dd72c43",
+  "tested_commit": "1274221c238ab979139909d47a66700e1f868b71",
+  "reviewed_commit": "1274221c238ab979139909d47a66700e1f868b71",
+  "acceptance_status": []
+}

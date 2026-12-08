@@ -153,6 +153,15 @@ type WhisperConfig struct {
 	TranscribeTimeout int               `yaml:"transcribe_timeout"`
 	DownloadTimeout   int               `yaml:"download_timeout"`
 	MaxDuration       int               `yaml:"max_duration"`
+	// VAD enables whisper.cpp's Silero VAD (--vad) to skip non-speech
+	// segments. Opt-in: when false (the default) the whisper-cli command
+	// is byte-identical to the pre-VAD behavior.
+	VAD bool `yaml:"vad"`
+	// Threads sets whisper.cpp's thread count (-t N, e.g. 8 for an M4's
+	// 10 cores). Opt-in: when 0 (the default) no -t flag is passed, so
+	// the whisper-cli command stays byte-identical to the previous
+	// behavior.
+	Threads int `yaml:"threads"`
 }
 
 type CookieConfig struct {
@@ -339,6 +348,9 @@ func DefaultConfig() *Config {
 				"belle-zh":       "https://huggingface.co/BELLE-2/Belle-whisper-large-v3-turbo-zh-ggml/resolve/main/ggml-model.bin",
 				"kotoba-ja":      "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0.bin",
 				"kotoba-ja-q5":   "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0-q5_0.bin",
+				// Silero VAD model for whisper.cpp's --vad flag (~885 KB,
+				// ggml-org/whisper-vad); saved as <model_dir>/ggml-silero-vad.bin.
+				"silero-vad": "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin",
 			},
 		},
 		LLM: LLMConfig{

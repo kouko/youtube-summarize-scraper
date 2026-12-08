@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/kouko/youtube-summarize-scraper/config"
@@ -140,6 +141,27 @@ func (t *Transcriber) runWhisper(modelPath string, audioPath string, outputBase 
 		args = append(args, "-l", language)
 	} else {
 		args = append(args, "-l", "auto")
+	}
+
+	// Pass Silero VAD flags when enabled; when disabled, the command stays
+	// byte-identical to the pre-VAD behavior. The Silero model is fetched
+	// through the existing model_sources mechanism when absent; a missing
+	// model with no configured source errors out before whisper spawns.
+	if t.whisperConfig.VAD {
+		vadModelPath := t.resolveModelPath(vadModelName)
+		if _, err := os.Stat(vadModelPath); os.IsNotExist(err) {
+			log.Printf("VAD model file not found at %s, downloading %q ...", vadModelPath, vadModelName)
+			if err := t.downloadModel(vadModelName, vadModelPath); err != nil {
+				return fmt.Errorf("downloading VAD model: %w", err)
+			}
+		}
+		args = append(args, "--vad", "--vad-model", vadModelPath)
+	}
+
+	// Pass the whisper.cpp thread count when configured; when unset (0),
+	// the command stays byte-identical to the previous behavior.
+	if t.whisperConfig.Threads > 0 {
+		args = append(args, "-t", strconv.Itoa(t.whisperConfig.Threads))
 	}
 
 	timeout := time.Duration(t.whisperConfig.TranscribeTimeout) * time.Minute

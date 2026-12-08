@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -86,6 +87,71 @@ whisper:
 	}
 	if cfg.Whisper.MaxDuration != 1800 {
 		t.Errorf("override MaxDuration: got %d, want 1800", cfg.Whisper.MaxDuration)
+	}
+}
+
+func TestWhisperConfig_VAD(t *testing.T) {
+	// (a) Default is off — opt-in; upgrading an existing config never silently
+	// enables VAD (backward compatible).
+	if got := DefaultConfig().Whisper.VAD; got != false {
+		t.Errorf("default VAD: got %t, want false (opt-in)", got)
+	}
+
+	// (b) A YAML override parses through to the field.
+	yaml := `
+whisper:
+  vad: true
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Whisper.VAD {
+		t.Error("override VAD: got false, want true")
+	}
+}
+
+func TestWhisperConfig_Threads(t *testing.T) {
+	// (a) Default is 0 — no -t flag is passed; opt-in so upgrading an
+	// existing config never silently changes whisper's thread usage
+	// (backward compatible).
+	if got := DefaultConfig().Whisper.Threads; got != 0 {
+		t.Errorf("default Threads: got %d, want 0 (opt-in)", got)
+	}
+
+	// (b) A YAML override parses through to the field.
+	yaml := `
+whisper:
+  threads: 8
+`
+	path := t.TempDir() + "/config.yaml"
+	if err := writeTestFile(path, yaml); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Whisper.Threads != 8 {
+		t.Errorf("override Threads: got %d, want 8", cfg.Whisper.Threads)
+	}
+}
+
+func TestWhisperConfig_SileroVADModelSource(t *testing.T) {
+	// The Silero VAD model must be downloadable through the same
+	// model_sources mechanism as the whisper models (Acceptance 3): a
+	// non-empty https entry under the "silero-vad" key that runWhisper
+	// resolves to <model_dir>/ggml-silero-vad.bin.
+	vadURL := DefaultConfig().Whisper.ModelSources["silero-vad"]
+	if vadURL == "" {
+		t.Fatal(`ModelSources["silero-vad"]: got empty, want a download URL`)
+	}
+	if !strings.HasPrefix(vadURL, "https://") {
+		t.Errorf(`ModelSources["silero-vad"]: got %q, want an https URL`, vadURL)
 	}
 }
 
