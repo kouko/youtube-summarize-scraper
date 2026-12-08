@@ -49,10 +49,17 @@ whisper:
     belle-zh: "https://huggingface.co/BELLE-2/Belle-whisper-large-v3-turbo-zh-ggml/resolve/main/ggml-model.bin"
     kotoba-ja: "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-model.bin"
     kotoba-ja-q5: "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-model-q5.bin"
+    silero-vad: "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin"
 
   # Timeout settings (minutes)
   transcribe_timeout: 30               # Whisper transcription timeout (default: 30)
   download_timeout: 10                 # Audio download timeout (default: 10)
+
+  # Silero voice-activity detection. Filters silence/music from the audio before
+  # transcription, improving accuracy on videos with long non-speech segments.
+  # The VAD model (~1 MB, silero-vad above) auto-downloads on first use.
+  vad: false                           # Enable whisper.cpp --vad (default: false = unchanged behavior)
+  threads: 0                           # whisper.cpp thread count (-t N, e.g. 8 on an M4; 0 = whisper default)
 
 # Cookie settings (optional)
 cookie:

@@ -348,6 +348,9 @@ func DefaultConfig() *Config {
 				"belle-zh":       "https://huggingface.co/BELLE-2/Belle-whisper-large-v3-turbo-zh-ggml/resolve/main/ggml-model.bin",
 				"kotoba-ja":      "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0.bin",
 				"kotoba-ja-q5":   "https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0-q5_0.bin",
+				// Silero VAD model for whisper.cpp's --vad flag (~885 KB,
+				// ggml-org/whisper-vad); saved as <model_dir>/ggml-silero-vad.bin.
+				"silero-vad": "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin",
 			},
 		},
 		LLM: LLMConfig{

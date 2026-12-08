@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -137,6 +138,20 @@ whisper:
 	}
 	if cfg.Whisper.Threads != 8 {
 		t.Errorf("override Threads: got %d, want 8", cfg.Whisper.Threads)
+	}
+}
+
+func TestWhisperConfig_SileroVADModelSource(t *testing.T) {
+	// The Silero VAD model must be downloadable through the same
+	// model_sources mechanism as the whisper models (Acceptance 3): a
+	// non-empty https entry under the "silero-vad" key that runWhisper
+	// resolves to <model_dir>/ggml-silero-vad.bin.
+	vadURL := DefaultConfig().Whisper.ModelSources["silero-vad"]
+	if vadURL == "" {
+		t.Fatal(`ModelSources["silero-vad"]: got empty, want a download URL`)
+	}
+	if !strings.HasPrefix(vadURL, "https://") {
+		t.Errorf(`ModelSources["silero-vad"]: got %q, want an https URL`, vadURL)
 	}
 }
 

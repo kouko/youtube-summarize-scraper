@@ -144,9 +144,17 @@ func (t *Transcriber) runWhisper(modelPath string, audioPath string, outputBase 
 	}
 
 	// Pass Silero VAD flags when enabled; when disabled, the command stays
-	// byte-identical to the pre-VAD behavior.
+	// byte-identical to the pre-VAD behavior. The Silero model is fetched
+	// through the existing model_sources mechanism when absent; a missing
+	// model with no configured source errors out before whisper spawns.
 	if t.whisperConfig.VAD {
 		vadModelPath := t.resolveModelPath(vadModelName)
+		if _, err := os.Stat(vadModelPath); os.IsNotExist(err) {
+			log.Printf("VAD model file not found at %s, downloading %q ...", vadModelPath, vadModelName)
+			if err := t.downloadModel(vadModelName, vadModelPath); err != nil {
+				return fmt.Errorf("downloading VAD model: %w", err)
+			}
+		}
 		args = append(args, "--vad", "--vad-model", vadModelPath)
 	}
 
