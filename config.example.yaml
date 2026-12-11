@@ -55,11 +55,10 @@ whisper:
   transcribe_timeout: 30               # Whisper transcription timeout (default: 30)
   download_timeout: 10                 # Audio download timeout (default: 10)
 
-  # Silero voice-activity detection. Filters silence/music from the audio before
-  # transcription, improving accuracy on videos with long non-speech segments.
-  # The VAD model (~1 MB, silero-vad above) auto-downloads on first use.
+  # VAD (Voice Activity Detection) — Silero model, filters silence/music
   vad: false                           # Enable whisper.cpp --vad (default: false = unchanged behavior)
-  threads: 0                           # whisper.cpp thread count (-t N, e.g. 8 on an M4; 0 = whisper default)
+  # Thread count for whisper.cpp (0 = whisper.cpp default, e.g. 8 on M4)
+  threads: 0                           # whisper.cpp thread count (-t N; 0 = whisper default)
 
 # Cookie settings (optional)
 cookie:
