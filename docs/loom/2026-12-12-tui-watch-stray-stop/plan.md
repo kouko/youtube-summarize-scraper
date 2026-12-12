@@ -17,10 +17,10 @@ charter: 1.1
 - Risk: agent-decided — Setsid via non-exported helper in summarizer.go shared by four providers (Rule of Three); no build tags, releases are darwin/linux only; Setsid escapes terminal SIGINT, ctx cancel still kills.
 
 ## Simplicity check
-- Patch only antigravity.go (the observed offender) — declined: claude, gemini and qwen CLIs are terminal-aware agent CLIs sharing the identical exposure; one shared helper costs two tiny files.
+- Patch only antigravity.go (the observed offender) — declined: claude, gemini and qwen CLIs are terminal-aware agent CLIs sharing the identical exposure; one shared helper costs a few lines.
 - Fix in the TUI by filtering terminal replies from key input — declined: cannot reliably tell a reply byte from a typed key; removing terminal access at the source is smaller and total.
-- Helper in summarizer.go without build tags — taken: releases and CI build darwin/linux only (.github/workflows/release.yml), so a Windows stub protects nothing.
-- One session test in existing antigravity_test.go instead of a new test file — taken: session-leader, no-ctty and not-in-parent-session all follow from sid==pid; stdio piping already covered.
+- Helper in summarizer.go without build tags, since release.yml builds darwin/linux only — taken
+- One sid==pid session test in existing antigravity_test.go, stdio piping reused from existing tests — taken
 
 ## Questions asked
 ① — what — 你按 r 是用鍵盤，還是用滑鼠點底部的 [r] Run？
