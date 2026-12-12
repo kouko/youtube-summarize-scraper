@@ -1,6 +1,6 @@
 # TUI watch mode 在 herdr pane 內被不明停止 — acceptance test evidence
 
-Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 9c3f80d. Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
+Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 9c3f80d (first run; superseded by the re-run section at the end). Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
 Scratch area (not committed): /private/tmp/claude-501/s/856617582005/scratchpad (worktrees `wt`, `wt-base`; drivers `e2e/drive_t.py`, `ptyrun.py`, `ttyprobe_test.go`; raw captures `e2e/raw_*.bin`; logs `e2e/out/logs/ytss.log`, `e2e/out_old/logs/ytss.log`).
 
 ## Setup check
@@ -58,3 +58,50 @@ Scratch area (not committed): /private/tmp/claude-501/s/856617582005/scratchpad 
 ## Not tried
 - Real herdr pane with herdr's actual terminal replies and a live multi-hour run (item 1).
 - A 132-source run; I used 1 video per source.
+
+---
+# Re-run after fix (a5a27f9..6167e3d)
+
+Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 6167e3d. Fix under test: 68f5b4f `runDetached` (Setsid kept; SIGINT/SIGTERM/SIGHUP forwarded to the child's process group, then re-raised on ytss) in all 4 CLI providers; 6167e3d is plan wording only. Setup: `git worktree add` + copied the provisioned `embedded/bin/darwin-arm64` (same environment finding as above: needs `make deps` on a clean clone), `go build` succeeded.
+Scratch (not committed): /private/tmp/claude-501/s/856617582005/scratchpad/e2e2 (binary `ytss-new`, probe `sum-new.test`, configs `cfg_a1`/`cfg_a3`, logs `out_a1`/`out_a3`, raw captures `raw_a1.bin`/`raw_a3.bin`, `a2.out`). Every TUI launch used `YTSS_CONFIG_DIR` pointing at my own scratch dir; I touched no process I did not start (user's `ytss tui` PID 28668 untouched, no herdr interaction).
+All four rows re-tested in full (the fix changes the process-launch path every row goes through).
+
+## 1. (re-run) watch loop, real agy, own pty, one `r`, no other key
+- Driver: `drive_t.py` (pty session leader, REPLY=1 answers terminal queries if any appear), keys Enter, Enter, `r` at 10 s; config `llm.provider: antigravity-cli` (real agy), `batch.watch: true`, `watch_interval: 1`, channel @TEDEd count 1.
+- Log `e2e2/out_a1/logs/ytss.log`:
+  ```
+  12:03:49 watch: iteration 1 starting
+  12:05:17 stage 1: generating summary          (real agy)
+  12:05:28 summary written
+  12:05:28 streaming batch complete success=1 skipped=0 partial=0 failed=0
+  12:06:28 watch: iteration 2 starting          (exactly 1 min later)
+  12:06:49 streaming batch complete success=0 skipped=1
+  12:07:49 watch: iteration 3 starting
+  ```
+  `grep -c "complete, stopping"` = 0 over the 420 s run (driver killed its own ytss at the end). Driver: `queries_seen_on_terminal: 0 replied: 0`.
+- Note: a first attempt of this re-run used a mistyped channel URL (@TED-Ed, HTTP 404, my config error); I killed my own processes, fixed the URL to @TEDEd and re-ran; those logs are kept as `out_a1_badurl`/`out_a3_badurl` and are not used as evidence.
+- Not covered: the user's real herdr pane with herdr's real terminal replies (the old build also did not stop under my emulated replies, see section 1 above). Verdict: partly.
+
+## 2. (re-run) agy terminal queries under a pty
+- Same throwaway probe as before (`ttyprobe_test.go`, copied into the worktree only to compile `sum-new.test`, then removed; `git status` clean), real `AntigravityCLISummarizer.Summarize("Reply with the single word: ok")`, run twice under `ptyrun.py`.
+- HEAD 6167e3d: both runs `bytes_on_terminal: 141`, raw is only the test framework output (`=== RUN`, log line `text="ok"`, `--- PASS`, `PASS`); no escape sequences. (141 vs the earlier 144 is only the probe file name `ttyprobe_test.go` vs `zz_ttyprobe_test.go`: 3 bytes.) Baseline origin/main from section 2 above: 162 bytes incl. `\x1b]11;?\x07\x1b[>c\x1b[>q\x1b[c` (18 bytes). Whole-TUI capture in item 1: 0 queries.
+- Change's own tests: `go test ./summarizer -run 'TestAntigravityCLISummarize_TerminalSignalReachesChild|TestCLISummarizers_ChildRunsInOwnSession|TestAntigravityCLISummarize_PassesPromptViaStdin' -v` -> all PASS.
+- Verdict: works.
+
+## 3. (re-run) `s` stops
+- Unit: `go test ./tui -run 'TestModelSKeyWhileRunningEmitsStopRun|TestModelStopRunMsgShowsStopped' -v` -> both PASS.
+- End to end (`e2e2/out_a3/logs/ytss.log`, keys Enter, Enter, `r` at 10 s, `s` at 30 s):
+  ```
+  12:03:49 watch: iteration 1 starting
+  12:04:33 streaming batch complete success=0 skipped=0 partial=0 failed=0
+  12:04:33 watch: iteration 1 complete, stopping
+  ```
+  Last frames of `raw_a3.bin` show `Status: Stopped`. Driver: `queries_seen_on_terminal: 0`.
+- Verdict: works.
+
+## 4. (re-run) `go test ./...`
+- Ran once in the clean worktree at 6167e3d (nothing else running): every package `ok` (cmd, config, 6 evidence probe packages, fetcher, lang, output, pipeline, subtitle, summarizer, transcriber, tui); `embedded`, `prompts/builtin`, root have no test files. No flake this time (fetcher 9.4 s).
+- Cites the automated test suite that runs before acceptance and blocks on failure; my run is supporting evidence. Verdict: works.
+
+## Not verified by running
+- Ctrl+C / SIGTERM reaching the real agy in a live TUI: only the new automated test covers it; I sent no signals to any process in a real session.
