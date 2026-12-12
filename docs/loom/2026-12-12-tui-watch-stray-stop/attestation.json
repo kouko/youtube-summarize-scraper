@@ -1,0 +1,71 @@
+{
+  "schema": "loom-attestation/v2",
+  "change_id": "2026-12-12-tui-watch-stray-stop",
+  "content_digest": "2f2b0668b3545ae08bfa86ab64d394c5649abb7a",
+  "executions": [
+    {
+      "kind": "package-tests",
+      "command": "go test ./...",
+      "artifact": "",
+      "result": "pass",
+      "command_digest": "1bb497e3e13a1105cf24e3359fa3ef75de08b66ff8a2839cd7f9ea97824d9eb3",
+      "reused_run": {
+        "head_sha": "6167e3df8082a9243778a2deb2ef6eb581fd10ba",
+        "ran_at": "2026-12-12T04:00:43.844991+00:00",
+        "content_digest": "2f2b0668b3545ae08bfa86ab64d394c5649abb7a"
+      }
+    },
+    {
+      "kind": "adversarial",
+      "no_program": "change held; no probe was RED against it; session-leader and timeout behaviour are covered by existing summarizer tests"
+    }
+  ],
+  "verdicts": [
+    {
+      "reviewer": "reviewer-a",
+      "vendor": "claude",
+      "model": "claude-opus-5-5",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": []
+    },
+    {
+      "reviewer": "reviewer-b",
+      "vendor": "claude",
+      "model": "claude-opus-5-5",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": [
+        {
+          "severity": "nit",
+          "dimension": "correctness",
+          "anchor": "summarizer/summarizer.go:330",
+          "text": "SIGTERM sent to ytss alone is now forwarded to the CLI child; in run watch mode a kill -TERM now aborts the in-flight summary instead of letting it finish. Disclosed; video is retried next run."
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "selection": null,
+  "intent_confirmed_sha": "1691de6db823293744b01d369170701ac65a3de4",
+  "tested_commit": "6167e3d",
+  "reviewed_commit": "7294b06d13e7cacb3e657a5cf8716d0ba306436b",
+  "acceptance_status": [
+    {
+      "acceptance": 1,
+      "status": "partly"
+    },
+    {
+      "acceptance": 2,
+      "status": "works"
+    },
+    {
+      "acceptance": 3,
+      "status": "works"
+    },
+    {
+      "acceptance": 4,
+      "status": "works"
+    }
+  ]
+}
