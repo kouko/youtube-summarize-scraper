@@ -54,14 +54,13 @@ func (q *QwenCodeSummarizer) Summarize(text string, opts SummarizeOptions) (Summ
 		"--allowed-mcp-server-names", "__none__",
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
-	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		combined := stderr.String() + "\n" + stdout.String()
 		baseErr := fmt.Errorf("qwen-code: execution failed: %w\nstderr: %s", err, stderr.String())
 		if qe := quotaErrorFrom("qwen-code", baseErr, 0, combined, "", time.Now()); qe != nil {

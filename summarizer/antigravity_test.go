@@ -1,8 +1,10 @@
 package summarizer
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -17,6 +19,20 @@ func TestMain(m *testing.M) {
 	if os.Getenv("YTSS_FAKE_CLI_SID") == "1" {
 		sid, err := syscall.Getsid(0)
 		fmt.Printf("sid==pid:%v err:%v", err == nil && sid == os.Getpid(), err)
+		os.Exit(0)
+	}
+	if pidFile := os.Getenv("YTSS_FAKE_CLI_SLEEP"); pidFile != "" {
+		// Fake long-running CLI: publish its pid, then outlive any sane test.
+		_ = os.WriteFile(pidFile, []byte(fmt.Sprint(os.Getpid())), 0o644)
+		time.Sleep(30 * time.Second)
+		os.Exit(0)
+	}
+	if pidFile := os.Getenv("YTSS_SIGNAL_PARENT"); pidFile != "" {
+		// Stand-in for a ytss process with no signal handler of its own
+		// (`run`, `video`, `channel`): summarize via a fake CLI that sleeps.
+		os.Setenv("YTSS_FAKE_CLI_SLEEP", pidFile)
+		s := &AntigravityCLISummarizer{binaryPath: os.Args[0], timeout: time.Minute}
+		_, _ = s.Summarize("x", SummarizeOptions{})
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
@@ -221,5 +237,52 @@ func TestAntigravityCLISummarize_ProviderTimeoutStillKills(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > 10*time.Second {
 		t.Errorf("Summarize took %v after a 300ms timeout", elapsed)
+	}
+}
+
+func TestAntigravityCLISummarize_TerminalSignalReachesChild(t *testing.T) {
+	// cli-child-gets-terminal-signals: Setsid takes the child out of the
+	// terminal's process group, so a Ctrl-C must still be relayed to it and
+	// ytss must still die by the signal, as before the detach.
+	pidFile := filepath.Join(t.TempDir(), "child.pid")
+	parent := exec.Command(os.Args[0])
+	parent.Env = append(os.Environ(), "YTSS_SIGNAL_PARENT="+pidFile)
+	if err := parent.Start(); err != nil {
+		t.Fatalf("start parent: %v", err)
+	}
+	t.Cleanup(func() { _ = parent.Process.Kill(); _, _ = parent.Process.Wait() })
+
+	var childPid int
+	for deadline := time.Now().Add(10 * time.Second); childPid == 0; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("fake CLI never wrote its pid")
+		}
+		if b, err := os.ReadFile(pidFile); err == nil && len(b) > 0 {
+			fmt.Sscan(string(b), &childPid)
+		}
+	}
+	t.Cleanup(func() { _ = syscall.Kill(childPid, syscall.SIGKILL) })
+
+	if err := parent.Process.Signal(syscall.SIGINT); err != nil {
+		t.Fatalf("signal parent: %v", err)
+	}
+	exited := make(chan struct{})
+	go func() { _ = parent.Wait(); close(exited) }()
+	select {
+	case <-exited:
+	case <-time.After(5 * time.Second):
+		t.Fatal("parent still running 5s after SIGINT")
+	}
+	if ws, ok := parent.ProcessState.Sys().(syscall.WaitStatus); !ok || !ws.Signaled() || ws.Signal() != syscall.SIGINT {
+		t.Errorf("parent did not die by SIGINT: %v", parent.ProcessState)
+	}
+
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if err := syscall.Kill(childPid, 0); errors.Is(err, syscall.ESRCH) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("CLI child %d still alive 5s after ytss got SIGINT", childPid)
+		}
 	}
 }

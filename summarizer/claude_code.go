@@ -58,14 +58,13 @@ func (c *ClaudeCodeSummarizer) Summarize(text string, opts SummarizeOptions) (Su
 		"--setting-sources", "",
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
-	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		// Claude CLI may output errors to stdout (e.g., "Not logged in").
 		errMsg := stderr.String()
 		if errMsg == "" {

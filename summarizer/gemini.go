@@ -49,14 +49,13 @@ func (g *GeminiCLISummarizer) Summarize(text string, opts SummarizeOptions) (Sum
 	// --allowed-mcp-server-names __none__: disable MCP servers
 	args := []string{"-m", model, "-o", "text", "--approval-mode", "plan", "--allowed-mcp-server-names", "__none__"}
 	cmd := exec.CommandContext(ctx, binary, args...)
-	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		combined := stderr.String() + "\n" + stdout.String()
 		baseErr := fmt.Errorf("gemini-cli: execution failed: %w\nstderr: %s", err, stderr.String())
 		if qe := quotaErrorFrom("gemini-cli", baseErr, 0, combined, "", time.Now()); qe != nil {

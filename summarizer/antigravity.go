@@ -60,14 +60,13 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	// provided and stdin is not a TTY.
 	// --print-timeout bounds the headless wait (agy default is 5m).
 	cmd := exec.CommandContext(ctx, binary, args...)
-	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		combined := stderr.String() + "\n" + stdout.String()
 		baseErr := fmt.Errorf("antigravity-cli: execution failed: %w\nstderr: %s", err, stderr.String())
 		if qe := quotaErrorFrom("antigravity-cli", baseErr, 0, combined, "", time.Now()); qe != nil {
