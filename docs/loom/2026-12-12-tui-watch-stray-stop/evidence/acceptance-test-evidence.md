@@ -1,6 +1,6 @@
 # TUI watch mode 在 herdr pane 內被不明停止 — acceptance test evidence
 
-Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 9c3f80d (first run; superseded by the re-run section at the end). Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
+Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 6167e3d (re-run; the sections up to the divider ran earlier at 9c3f80d and are superseded by the re-run section at the end). Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
 Scratch area (not committed): /private/tmp/claude-501/s/856617582005/scratchpad (worktrees `wt`, `wt-base`; drivers `e2e/drive_t.py`, `ptyrun.py`, `ttyprobe_test.go`; raw captures `e2e/raw_*.bin`; logs `e2e/out/logs/ytss.log`, `e2e/out_old/logs/ytss.log`).
 
 ## Setup check
