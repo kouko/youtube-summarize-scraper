@@ -1,17 +1,17 @@
 # TUI watch mode 在 herdr pane 內被不明停止 — what I tried and what happened
 
-Tried on 2026-12-12, in a clean copy of the project at 6167e3d. How I tried each line and what came back: `docs/loom/2026-12-12-tui-watch-stray-stop/evidence/acceptance-test-evidence.md`.
+Tried on 2026-12-12, in a clean copy of the project at d45092e. How I tried each line and what came back: `docs/loom/2026-12-12-tui-watch-stray-stop/evidence/acceptance-test-evidence.md`.
 
-這是修正後的重跑（上一輪測在 9c3f80d；之後的修正讓外部 CLI 在自己的工作階段執行時，仍會收到終端的中斷／結束訊號並一併結束）。這個修正碰到每一條要求所經過的摘要流程，所以四條都在新版本上完整重測，沒有沿用上一輪的結果。
+這是第二次重跑。6167e3d 之後只有一個改動（d45092e）：測試檔改用 `golang.org/x/sys/unix` 取得工作階段編號，讓 linux 的 CI 檢查能過，另外把兩個函式庫從「間接」改為「直接」依賴；產品程式碼沒有任何變動。所以我在新版本上重做「會被這個改動影響的」項目（建置、測試、檢查、第 2 條的自動測試、第 3 條的自動測試），其餘實機重現的結果沿用 6167e3d 那一輪，理由寫在最右欄。
 
 ## What you asked for, one line at a time
 
 | # | What you asked for | Verdict | What happened | Re-run |
 |---|---|---|---|---|
-| 1 | 在 herdr pane 內啟動 TUI，選擇 `batch.watch: true` 且 LLM 使用 antigravity-cli 的 config，按 `r`，期間不按任何鍵：至少一部影片完成摘要後，執行仍維持 Running，這一輪抓完所有來源，並在 `watch_interval` 後出現 `watch: iteration 2 starting` | partly | 我在自己的假終端機裡用真的 `agy` 跑完整的 watch：摘要完成後沒有被停止，1 分鐘後準時進入第 2 輪，之後進入第 3 輪，整個 7 分鐘都沒有出現「停止」；終端上也沒有任何查詢序列。但我沒有碰你的 herdr pane，而且我模擬的終端回覆在舊版也重現不出停止，所以「herdr 裡真的不再被停」仍要你自己跑一次確認 | 已完整重測 |
-| 2 | 讓 `agy` 在含有 TUI 的終端下執行時，它寫出的終端查詢序列不再出現在 TUI 所在的終端（寫入 0 bytes） | works | 用真的 `agy` 在假終端機下量：舊版往終端寫出 18 bytes 的查詢序列，新版是 0 bytes，摘要結果一樣是 "ok"（修正後重量兩次，結果相同） | 已完整重測 |
-| 3 | 執行中按 `s` 仍會停止（既有行為不退化） | works | 在執行中按 `s`，這一輪結束後狀態變 Stopped、沒有進入下一輪；對應的自動測試也通過 | 已完整重測 |
-| 4 | `go test ./...` 全數通過 | works | 我順手跑了一次全部測試，全數通過（含這次新增的「結束訊號會傳到外部 CLI」測試）；正式的結果由「合併前會自動執行、失敗就擋下的完整測試」把關 | 已完整重測 |
+| 1 | 在 herdr pane 內啟動 TUI，選擇 `batch.watch: true` 且 LLM 使用 antigravity-cli 的 config，按 `r`，期間不按任何鍵：至少一部影片完成摘要後，執行仍維持 Running，這一輪抓完所有來源，並在 `watch_interval` 後出現 `watch: iteration 2 starting` | partly | 我在自己的假終端機裡用真的 `agy` 跑完整的 watch：摘要完成後沒有被停止，1 分鐘後準時進入第 2 輪，之後進入第 3 輪，整個 7 分鐘都沒有出現「停止」；終端上也沒有任何查詢序列。但我沒有碰你的 herdr pane，而且我模擬的終端回覆在舊版也重現不出停止，所以「herdr 裡真的不再被停」仍要你自己跑一次確認 | carried over — 6167e3d..d45092e 沒有改任何產品程式碼，只改測試檔與依賴宣告，實機 watch 的結果不受影響 |
+| 2 | 讓 `agy` 在含有 TUI 的終端下執行時，它寫出的終端查詢序列不再出現在 TUI 所在的終端（寫入 0 bytes） | works | 用真的 `agy` 在假終端機下量：舊版往終端寫出 18 bytes 的查詢序列，新版是 0 bytes，摘要結果一樣是 "ok"（修正後重量兩次，結果相同） | 自動測試已在 d45092e 重測；實機量測 0 bytes 沿用 6167e3d（理由同第 1 條） |
+| 3 | 執行中按 `s` 仍會停止（既有行為不退化） | works | 在執行中按 `s`，這一輪結束後狀態變 Stopped、沒有進入下一輪；對應的自動測試也通過 | 自動測試已在 d45092e 重測；按 `s` 的實機流程沿用 6167e3d（理由同第 1 條） |
+| 4 | `go test ./...` 全數通過 | works | 我在 d45092e 跑了全部測試與 `go vet`（本機與 linux 平台）：建置、`go vet`、linux `go vet` 都乾淨，全部測試通過（含「結束訊號會傳到外部 CLI」測試）；第一次跑時有一個與時間相關的抓取測試在機器忙碌下失敗，單獨重跑兩次與整套重跑都通過，這個測試先前也出現過同樣的偶發失敗；正式的結果由「合併前會自動執行、失敗就擋下的完整測試」把關 | 已完整重測（在 d45092e，另加 linux 平台的靜態檢查） |
 
 ## 對你既有的資料做了什麼 (what this did to data you already had)
 

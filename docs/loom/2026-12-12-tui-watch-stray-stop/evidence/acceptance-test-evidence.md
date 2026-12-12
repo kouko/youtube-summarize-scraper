@@ -1,6 +1,6 @@
 # TUI watch mode 在 herdr pane 內被不明停止 — acceptance test evidence
 
-Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at 6167e3d (re-run; the sections up to the divider ran earlier at 9c3f80d and are superseded by the re-run section at the end). Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
+Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at d45092e (second re-run; the first section ran at 9c3f80d, the first re-run at 6167e3d, both superseded where the last section below says so). Baseline for comparison: a second clean worktree of origin/main at 6a6027e.
 Scratch area (not committed): /private/tmp/claude-501/s/856617582005/scratchpad (worktrees `wt`, `wt-base`; drivers `e2e/drive_t.py`, `ptyrun.py`, `ttyprobe_test.go`; raw captures `e2e/raw_*.bin`; logs `e2e/out/logs/ytss.log`, `e2e/out_old/logs/ytss.log`).
 
 ## Setup check
@@ -105,3 +105,26 @@ All four rows re-tested in full (the fix changes the process-launch path every r
 
 ## Not verified by running
 - Ctrl+C / SIGTERM reaching the real agy in a live TUI: only the new automated test covers it; I sent no signals to any process in a real session.
+
+---
+# Second re-run after fix (6167e3d..d45092e)
+
+Tried on 2026-12-12, in a clean copy of the project (git worktree of HEAD) at d45092e. Delta under test: d45092e only (`summarizer/antigravity_test.go` uses `golang.org/x/sys/unix.Getsid` instead of `syscall.Getsid`; `go.mod` promotes `golang.org/x/sys` and `go-runewidth` from indirect to direct; go.sum unchanged). `git diff 6167e3d..d45092e --stat` also lists docs/loom files (report, evidence, attestation), no product code. Setup as before: worktree + copied provisioned `embedded/bin/darwin-arm64`, `go build ./...` OK. Scratch (not committed): /private/tmp/claude-501/s/856617582005/scratchpad/e2e3/wt. I started no TUI, touched no real config dir, herdr, or PID 28668.
+
+## 4. (re-run) build, vet, tests
+- `go build ./...` -> OK. `go vet ./...` -> no output, rc 0. `GOOS=linux GOARCH=amd64 go vet ./...` -> no output. `GOOS=linux GOARCH=arm64 go vet ./...` -> no output.
+- `go test ./...` first run: all packages ok except `fetcher` `TestWidenedValueAppliesToRunYtDlp` (`signal: killed`, 3 s timeout test, machine busy; same flake seen at 9c3f80d). Then `go test -count=1 ./fetcher` twice -> ok (2.4 s each); `go test -count=1 ./...` full -> every package ok.
+- Verdict: works (suite result is confirmed by the later check).
+
+## 2. (re-run) own tests only
+- `go test ./summarizer -run 'TestAntigravityCLISummarize_TerminalSignalReachesChild|TestCLISummarizers_ChildRunsInOwnSession|TestAntigravityCLISummarize_PassesPromptViaStdin' -v` -> all three PASS (ChildRunsInOwnSession now exercises `unix.Getsid`).
+- Carried over: the real-agy pty probe (0 query bytes, section "2. (re-run)" above, at 6167e3d). Reason: the delta changes only a test file and dependency declarations; `summarizer` non-test code and the launch path are byte-identical to 6167e3d.
+- Verdict: works.
+
+## 3. (re-run) own tests only
+- `go test ./tui -run 'TestModelSKeyWhileRunningEmitsStopRun|TestModelStopRunMsgShowsStopped' -v` -> both PASS.
+- Carried over: pty end-to-end `s` run at 6167e3d (reason as above, no product code in the delta).
+- Verdict: works.
+
+## 1. (re-run) carried over
+- Carried over from 6167e3d (watch loop reached iteration 2 and 3, 0 terminal queries, no "complete, stopping"). Reason: no product code changed in 6167e3d..d45092e. Still partly: the real herdr pane run by the user is outstanding.
