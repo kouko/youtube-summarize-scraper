@@ -14,7 +14,7 @@ charter: 1.1
 **W1-01 Run CLI summarizer subprocesses outside the TUI's terminal session**  after: none  acceptance: 1, 2, 3, 4
 - Files: summarizer/summarizer.go, summarizer/antigravity.go, summarizer/claude_code.go, summarizer/gemini.go, summarizer/qwen_code.go, summarizer/antigravity_test.go
 - Test: A1 positive: cli-child-runs-in-own-session; negative: cli-provider-timeout-still-kills. A2 positive: cli-child-runs-in-own-session; boundary: TestAntigravityCLISummarize_PassesPromptViaStdin. A3 positive: TestModelSKeyWhileRunningEmitsStopRun; boundary: TestModelStopRunMsgShowsStopped. A4 positive: go-test-all; negative: cli-provider-timeout-still-kills.
-- Risk: agent-decided — Setsid via non-exported helper in summarizer.go shared by four providers (Rule of Three); no build tags, releases are darwin/linux only; Setsid escapes terminal SIGINT, ctx cancel still kills.
+- Risk: agent-decided — Setsid via non-exported helper in summarizer.go shared by four providers (Rule of Three); no build tags (darwin/linux releases); SIGINT/SIGTERM/SIGHUP forwarded to the child group, then re-raised.
 
 ## Simplicity check
 - Patch only antigravity.go (the observed offender) — declined: claude, gemini and qwen CLIs are terminal-aware agent CLIs sharing the identical exposure; one shared helper costs a few lines.
