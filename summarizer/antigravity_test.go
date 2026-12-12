@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // TestMain lets the test binary double as a fake CLI: when the env flag is set
@@ -17,7 +19,7 @@ import (
 // session test needs no second compiled helper.
 func TestMain(m *testing.M) {
 	if os.Getenv("YTSS_FAKE_CLI_SID") == "1" {
-		sid, err := syscall.Getsid(0)
+		sid, err := unix.Getsid(0)
 		fmt.Printf("sid==pid:%v err:%v", err == nil && sid == os.Getpid(), err)
 		os.Exit(0)
 	}
