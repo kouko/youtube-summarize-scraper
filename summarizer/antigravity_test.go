@@ -176,18 +176,34 @@ func TestAntigravityCLISummarize_NonQuotaErrorNotMisclassified(t *testing.T) {
 	}
 }
 
-func TestAntigravityCLISummarize_ChildRunsInOwnSession(t *testing.T) {
+func TestCLISummarizers_ChildRunsInOwnSession(t *testing.T) {
 	// cli-child-runs-in-own-session: a child in its own session has no
 	// controlling terminal, so it cannot write terminal queries to /dev/tty.
+	// Every CLI provider must detach; the fake is this test binary (see TestMain).
 	t.Setenv("YTSS_FAKE_CLI_SID", "1")
 
-	s := &AntigravityCLISummarizer{binaryPath: os.Args[0], timeout: time.Minute}
-	res, err := s.Summarize("x", SummarizeOptions{})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	bin := os.Args[0]
+	providers := []struct {
+		name string
+		s    interface {
+			Summarize(string, SummarizeOptions) (SummarizeResult, error)
+		}
+	}{
+		{"antigravity", &AntigravityCLISummarizer{binaryPath: bin, timeout: time.Minute}},
+		{"claude-code", &ClaudeCodeSummarizer{binaryPath: bin, timeout: time.Minute}},
+		{"gemini-cli", &GeminiCLISummarizer{binaryPath: bin, timeout: time.Minute}},
+		{"qwen-code", &QwenCodeSummarizer{binaryPath: bin, timeout: time.Minute}},
 	}
-	if !strings.Contains(res.Text, "sid==pid:true") {
-		t.Errorf("child is not a session leader: %q", res.Text)
+	for _, p := range providers {
+		t.Run(p.name, func(t *testing.T) {
+			res, err := p.s.Summarize("x", SummarizeOptions{})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !strings.Contains(res.Text, "sid==pid:true") {
+				t.Errorf("child is not a session leader: %q", res.Text)
+			}
+		})
 	}
 }
 
