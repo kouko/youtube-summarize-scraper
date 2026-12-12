@@ -66,7 +66,7 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		combined := stderr.String() + "\n" + stdout.String()
 		baseErr := fmt.Errorf("antigravity-cli: execution failed: %w\nstderr: %s", err, stderr.String())
 		if qe := quotaErrorFrom("antigravity-cli", baseErr, 0, combined, "", time.Now()); qe != nil {

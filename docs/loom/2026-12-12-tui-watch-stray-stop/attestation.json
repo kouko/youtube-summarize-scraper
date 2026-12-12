@@ -1,0 +1,71 @@
+{
+  "schema": "loom-attestation/v2",
+  "change_id": "2026-12-12-tui-watch-stray-stop",
+  "content_digest": "7cf6f7cc37d41bdb8cc8508e7b9ad3aba5d4e5ac",
+  "executions": [
+    {
+      "kind": "package-tests",
+      "command": "go test ./...",
+      "artifact": "",
+      "result": "pass",
+      "command_digest": "1bb497e3e13a1105cf24e3359fa3ef75de08b66ff8a2839cd7f9ea97824d9eb3",
+      "reused_run": {
+        "head_sha": "d45092e8b5ded8328ac8eaf67e89e6c6ed950c07",
+        "ran_at": "2026-12-12T04:15:15.654466+00:00",
+        "content_digest": "7cf6f7cc37d41bdb8cc8508e7b9ad3aba5d4e5ac"
+      }
+    },
+    {
+      "kind": "adversarial",
+      "no_program": "change held; no probe was RED against it; session-leader and timeout behaviour are covered by existing summarizer tests"
+    }
+  ],
+  "verdicts": [
+    {
+      "reviewer": "reviewer-a",
+      "vendor": "claude",
+      "model": "claude-opus-5-5",
+      "lens": "code",
+      "verdict": "PASS",
+      "findings": []
+    },
+    {
+      "reviewer": "reviewer-b",
+      "vendor": "claude",
+      "model": "claude-opus-5-5",
+      "lens": "code",
+      "verdict": "PASS_WITH_NOTES",
+      "findings": [
+        {
+          "severity": "nit",
+          "dimension": "correctness",
+          "anchor": "summarizer/summarizer.go:330",
+          "text": "SIGTERM sent to ytss alone is now forwarded to the CLI child; in run watch mode a kill -TERM now aborts the in-flight summary instead of letting it finish. Disclosed; video is retried next run."
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "selection": null,
+  "intent_confirmed_sha": "1691de6db823293744b01d369170701ac65a3de4",
+  "tested_commit": "d45092e",
+  "reviewed_commit": "f26da4e4dc911094954cac94d7da73d1501017f9",
+  "acceptance_status": [
+    {
+      "acceptance": 1,
+      "status": "partly"
+    },
+    {
+      "acceptance": 2,
+      "status": "works"
+    },
+    {
+      "acceptance": 3,
+      "status": "works"
+    },
+    {
+      "acceptance": 4,
+      "status": "works"
+    }
+  ]
+}

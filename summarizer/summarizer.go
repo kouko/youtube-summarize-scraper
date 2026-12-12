@@ -3,8 +3,12 @@ package summarizer
 import (
 	"fmt"
 	"log/slog"
+	"os"
+	"os/exec"
+	"os/signal"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/kouko/youtube-summarize-scraper/config"
@@ -318,5 +322,67 @@ Output at most %d diagrams in total (cap, including the Key Viewpoints diagram).
 - Prefer fewer: the total must not exceed the cap; never produce one diagram per chapter.
 
 `, total, additional)
+	}
+}
+
+// terminalSignals are the signals a terminal sends its foreground process
+// group; a child in its own session no longer receives them directly.
+var terminalSignals = []os.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP}
+
+// runDetached runs cmd to completion in its own session so it has no
+// controlling terminal. CLI agents (agy in particular) write terminal queries
+// straight to /dev/tty even with stdio redirected; the terminal's replies
+// would otherwise land in the TUI's keyboard input.
+//
+// The child is killed by the provider timeout (exec.CommandContext) or by a
+// SIGINT/SIGTERM/SIGHUP that ytss receives: runDetached forwards it to the
+// child's process group, stops listening and re-raises it on ytss, so ytss
+// dies by it as before, or cmd/run.go's watch handler receives it. Once Stop
+// is called on every channel passed to Notify for a signal, os/signal no
+// longer disables its default behaviour. Signals ytss ignores (nohup) are
+// left alone, as the child inherits that. Returns cmd.Wait's error unchanged.
+//
+// Unix-only (releases build darwin/linux); split into _unix/_windows files if
+// Windows is ever targeted.
+func runDetached(cmd *exec.Cmd) error {
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.Setsid = true
+
+	sigCh := make(chan os.Signal, 1)
+	for _, sig := range terminalSignals {
+		if !signal.Ignored(sig) {
+			signal.Notify(sigCh, sig)
+		}
+	}
+	if err := cmd.Start(); err != nil {
+		reraisePending(sigCh)
+		return err
+	}
+	waitErr := make(chan error, 1)
+	go func() { waitErr <- cmd.Wait() }()
+
+	select {
+	case err := <-waitErr:
+		reraisePending(sigCh)
+		return err
+	case sig := <-sigCh:
+		s := sig.(syscall.Signal)
+		_ = syscall.Kill(-cmd.Process.Pid, s) // Setsid: pgid == pid.
+		signal.Stop(sigCh)
+		_ = syscall.Kill(os.Getpid(), s)
+		return <-waitErr
+	}
+}
+
+// reraisePending stops relaying signals to ch and re-raises one that arrived
+// but was not handled, so it is not swallowed.
+func reraisePending(ch chan os.Signal) {
+	signal.Stop(ch)
+	select {
+	case sig := <-ch:
+		_ = syscall.Kill(os.Getpid(), sig.(syscall.Signal))
+	default:
 	}
 }

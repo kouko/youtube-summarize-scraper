@@ -64,7 +64,7 @@ func (c *ClaudeCodeSummarizer) Summarize(text string, opts SummarizeOptions) (Su
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := runDetached(cmd); err != nil {
 		// Claude CLI may output errors to stdout (e.g., "Not logged in").
 		errMsg := stderr.String()
 		if errMsg == "" {
