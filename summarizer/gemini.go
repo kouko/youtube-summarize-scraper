@@ -49,6 +49,7 @@ func (g *GeminiCLISummarizer) Summarize(text string, opts SummarizeOptions) (Sum
 	// --allowed-mcp-server-names __none__: disable MCP servers
 	args := []string{"-m", model, "-o", "text", "--approval-mode", "plan", "--allowed-mcp-server-names", "__none__"}
 	cmd := exec.CommandContext(ctx, binary, args...)
+	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)

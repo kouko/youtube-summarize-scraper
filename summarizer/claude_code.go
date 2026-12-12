@@ -58,6 +58,7 @@ func (c *ClaudeCodeSummarizer) Summarize(text string, opts SummarizeOptions) (Su
 		"--setting-sources", "",
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
+	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)

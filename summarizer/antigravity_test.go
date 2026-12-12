@@ -1,12 +1,26 @@
 package summarizer
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
+
+// TestMain lets the test binary double as a fake CLI: when the env flag is set
+// it reports whether it is a session leader (sid == pid) and exits, so the
+// session test needs no second compiled helper.
+func TestMain(m *testing.M) {
+	if os.Getenv("YTSS_FAKE_CLI_SID") == "1" {
+		sid, err := syscall.Getsid(0)
+		fmt.Printf("sid==pid:%v err:%v", err == nil && sid == os.Getpid(), err)
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
 
 // writeFakeAgy writes an executable shell script to a temp dir that stands in
 // for the real `agy` binary, and returns its path. The script body receives
@@ -159,5 +173,37 @@ func TestAntigravityCLISummarize_NonQuotaErrorNotMisclassified(t *testing.T) {
 	}
 	if IsQuotaError(err) {
 		t.Errorf("non-quota failure must not be a QuotaError: %v", err)
+	}
+}
+
+func TestAntigravityCLISummarize_ChildRunsInOwnSession(t *testing.T) {
+	// cli-child-runs-in-own-session: a child in its own session has no
+	// controlling terminal, so it cannot write terminal queries to /dev/tty.
+	t.Setenv("YTSS_FAKE_CLI_SID", "1")
+
+	s := &AntigravityCLISummarizer{binaryPath: os.Args[0], timeout: time.Minute}
+	res, err := s.Summarize("x", SummarizeOptions{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(res.Text, "sid==pid:true") {
+		t.Errorf("child is not a session leader: %q", res.Text)
+	}
+}
+
+func TestAntigravityCLISummarize_ProviderTimeoutStillKills(t *testing.T) {
+	// cli-provider-timeout-still-kills: Setsid must not stop the context
+	// deadline from killing the child. `exec` keeps sleep as the direct child
+	// so the stdout pipe closes when it is killed.
+	fake := writeFakeAgy(t, "exec sleep 30\n")
+
+	s := &AntigravityCLISummarizer{binaryPath: fake, timeout: 300 * time.Millisecond}
+	start := time.Now()
+	_, err := s.Summarize("x", SummarizeOptions{})
+	if err == nil {
+		t.Fatal("expected error from timed-out child")
+	}
+	if elapsed := time.Since(start); elapsed > 10*time.Second {
+		t.Errorf("Summarize took %v after a 300ms timeout", elapsed)
 	}
 }

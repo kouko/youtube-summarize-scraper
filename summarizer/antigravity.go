@@ -60,6 +60,7 @@ func (a *AntigravityCLISummarizer) Summarize(text string, opts SummarizeOptions)
 	// provided and stdin is not a TTY.
 	// --print-timeout bounds the headless wait (agy default is 5m).
 	cmd := exec.CommandContext(ctx, binary, args...)
+	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)

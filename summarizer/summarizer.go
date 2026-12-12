@@ -3,8 +3,10 @@ package summarizer
 import (
 	"fmt"
 	"log/slog"
+	"os/exec"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/kouko/youtube-summarize-scraper/config"
@@ -319,4 +321,15 @@ Output at most %d diagrams in total (cap, including the Key Viewpoints diagram).
 
 `, total, additional)
 	}
+}
+
+// detachFromTerminal runs cmd in its own session so it has no controlling
+// terminal. CLI agents (agy in particular) write terminal queries straight to
+// /dev/tty even with stdio redirected; the terminal's replies would otherwise
+// land in the TUI's keyboard input. Context cancellation still kills the child.
+func detachFromTerminal(cmd *exec.Cmd) {
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.Setsid = true
 }

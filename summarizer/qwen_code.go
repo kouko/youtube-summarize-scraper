@@ -54,6 +54,7 @@ func (q *QwenCodeSummarizer) Summarize(text string, opts SummarizeOptions) (Summ
 		"--allowed-mcp-server-names", "__none__",
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
+	detachFromTerminal(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin = strings.NewReader(combinedPrompt)
